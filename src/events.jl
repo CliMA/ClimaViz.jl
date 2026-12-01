@@ -1,20 +1,61 @@
-# ─── Mouse click on map: select profile location ──────────────────────────
-# Clicking either the main map or the bias map picks the profile/time-series
-# location. Both axes are GeoAxis with the same projection, so the click→lonlat
-# transform is identical; only the (figure, axis) pair differs.
+# ─── Mouse on map: click = select location, drag = transect ───────────────
+# On either the main map or the bias map, a click picks the profile/time-series
+# location (and leaves the transect view), while a click-and-drag draws a
+# transect line (see transect.jl) — replacing GeoAxis' default rectangle zoom.
+# Both axes are GeoAxis with the same projection, so the click→lonlat transform
+# is identical; only the axis differs.
 function setup_mouse_click_handler(fig, state::AppState, ts_mode_menu)
-    _register_location_click!(fig, state.ax, state, ts_mode_menu)
-    _register_location_click!(state.fig_bias, state.ax_bias, state, ts_mode_menu)
+    _register_map_mouse!(state.ax, state, ts_mode_menu)
+    _register_map_mouse!(state.ax_bias, state, ts_mode_menu)
 end
 
-function _register_location_click!(fig, ax, state::AppState, ts_mode_menu)
-    on(events(fig).mousebutton) do event
-        if event.button == Mouse.left && event.action == Mouse.press
-            mp = mouseposition(ax)
-            trans = Proj.Transformation(ax.dest[], ax.source[]; always_xy = true)
-            lonlat = trans(mp)
-            _select_location!(state, lonlat[1], lonlat[2], ts_mode_menu)
+# Mouse position on a GeoAxis as (lon, lat), clamped to the globe.
+function _mouse_lonlat(ax)
+    trans = Proj.Transformation(ax.dest[], ax.source[]; always_xy = true)
+    lon, lat = trans(mouseposition(ax))
+    (isfinite(lon) && isfinite(lat)) || return nothing
+    return (clamp(Float64(lon), -180.0, 180.0), clamp(Float64(lat), -90.0, 90.0))
+end
+
+function _register_map_mouse!(ax, state::AppState, ts_mode_menu)
+    deactivate_interaction!(ax, :rectanglezoom)
+    register_interaction!(ax, :climaviz_mouse) do event::MouseEvent, ax
+        tr = state.transect
+        if event.type === MouseEventTypes.leftclick
+            ll = _mouse_lonlat(ax)
+            isnothing(ll) && return Consume(false)
+            exit_transect!(state)
+            _select_location!(state, ll[1], ll[2], ts_mode_menu)
+            return Consume(true)
+        elseif event.type === MouseEventTypes.leftdragstart
+            tr.drag_start = _mouse_lonlat(ax)
+            return Consume(true)
+        elseif event.type === MouseEventTypes.leftdrag
+            ll = _mouse_lonlat(ax)
+            (isnothing(tr.drag_start) || isnothing(ll)) && return Consume(true)
+            tr.line[] = Point2f[tr.drag_start, ll]
+            return Consume(true)
+        elseif event.type === MouseEventTypes.leftdragstop
+            start, ll = tr.drag_start, _mouse_lonlat(ax)
+            tr.drag_start = nothing
+            if isnothing(start) || isnothing(ll) || start == ll
+                # Degenerate drag: restore whatever line was shown before.
+                tr.line[] = isnothing(tr.endpoints) ? Point2f[] :
+                    Point2f[tr.endpoints[1:2], tr.endpoints[3:4]]
+                return Consume(true)
+            end
+            state.loading_status[] = "Computing transect…"
+            try
+                start_transect!(state, start..., ll...)
+            catch e
+                @warn "ClimaViz: transect failed" exception = (e, catch_backtrace())
+                exit_transect!(state)
+            finally
+                state.loading_status[] = ""
+            end
+            return Consume(true)
         end
+        return Consume(false)
     end
 end
 
@@ -52,6 +93,8 @@ function setup_timeseries_mode_handler(ts_mode_menu, state::AppState)
         new_mode = startswith(String(label), "Global") ? :global : :local
         new_mode === state.timeseries_mode[] && return
         state.timeseries_mode[] = new_mode
+        # Picking a time-series mode means "show me the time series".
+        exit_transect!(state)
         _update_timeseries!(state)
     end
 end
@@ -119,9 +162,8 @@ function setup_component_handler(component_menu, var_menu, ts_mode_menu, state::
         ts_mode_menu.option_index[] = 1
         ts_mode_menu.value[] = first(labels)
         ts_mode_menu.options[] = labels
-        vars = _sorted_vars(entry.simdir)
-        var_menu.options[] = vars
-        var_menu.value[] = first(vars)
+        var_menu.entries[] = entry.var_entries
+        var_menu.value[] = first(entry.var_entries).short_name
     end
 end
 
@@ -297,10 +339,22 @@ function update_for_new_variable(state::AppState, new_var, heights_new, time_sli
 
     _update_timeseries!(state)
     _refresh_timeseries_legend!(state)
+    _refresh_transect_safely!(state)
 
     state.show_height[] = needs_height_update
 
     recompute_benchmark!(state)
+end
+
+# Re-sample the transect (if shown) for the new variable / aggregation; on
+# failure fall back to the point view rather than breaking the switch.
+function _refresh_transect_safely!(state::AppState)
+    try
+        refresh_transect!(state)
+    catch e
+        @warn "ClimaViz: transect refresh failed" exception = (e, catch_backtrace())
+        exit_transect!(state)
+    end
 end
 
 _has_lonlat_only(var) = haskey(var.dims, "lon") && haskey(var.dims, "lat") && !has_height(var)
@@ -520,6 +574,7 @@ function setup_aggregation_handler(aggregation_menu, time_slider, state::AppStat
             state.ax_timeseries.xticks = (tick_indices, tick_labels)
             _update_timeseries!(state)
             _refresh_timeseries_legend!(state)
+            _refresh_transect_safely!(state)
             state.time_value_text[] = format_date_for_level(state.dates_array[new_idx], new_level)
 
             # Re-render titles with the new level's date format.
@@ -577,6 +632,7 @@ function setup_time_handler(time_slider, state::AppState)
             notify(state.profile)
             notify(state.heights_obs)
         end
+        update_transect_time!(state, t)
 
         # Cheap bias map update by re-slicing — uses the per-(var,level,t) cache.
         if state.show_bias[]
@@ -777,5 +833,6 @@ function setup_dark_mode_handler(state::AppState, session)
         state.ax_timeseries.ygridcolor = (text_color, 0.2)
         state.timeseries_lines.color = line_color
         isnothing(state.timeseries_legend) || (state.timeseries_legend.labelcolor = text_color)
+        style_transect!(state.transect, is_dark)
     end
 end

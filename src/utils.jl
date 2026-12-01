@@ -117,6 +117,9 @@ mutable struct AppState
     # (ocean-masked), :globe (atmos, no mask) or :ocean (land-masked).
     mask_kind::Symbol
 
+    # Click-and-drag transect view (TransectState, see transect.jl).
+    transect::Any
+
     # Misc
     n_ticks::Int
     updating::Bool
