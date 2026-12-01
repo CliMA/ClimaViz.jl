@@ -14,7 +14,13 @@ Features:
 - Temporal aggregation (Monthly / Seasonal / Annual) re-binning the time axis
   on the fly — choices are restricted to levels at least as coarse as the
   native data resolution.
-- 2D map (model) with click-to-select location.
+- Variable menu listing long names, coloured green for 3D variables and blue
+  for variables with an observational benchmark (short names stay searchable).
+- 2D map (model) with click-to-select location. Click-and-drag on a map draws
+  a transect: the time-series and profile panels are replaced by a
+  distance × height/depth heatmap along the line (value vs distance for 2D
+  variables, with the observation overlaid), animated by ▶. A plain click
+  returns to the point view.
 - Bias map (model − observation) when an observation is registered for the
   selected variable; otherwise hidden. Observation products are shown by name
   (ERA5, CarbonTracker, GOSIF, …) in the legend, bias panel and metrics table.
@@ -89,7 +95,11 @@ function dashboard(path; HPC = false, obs = default_obs(), cache = true, precomp
             "(expected non-empty clima_atmos/, clima_land/, … subfolders)",
         )
         components = Dict(
-            c.label => (simdir = c.simdir, bench_cache = cache ? BenchmarkCache(c.path) : nothing)
+            c.label => (
+                simdir = c.simdir,
+                bench_cache = cache ? BenchmarkCache(c.path) : nothing,
+                var_entries = var_menu_entries(c.simdir, keys(obs)),
+            )
             for c in components_found
         )
         component_labels = [c.label for c in components_found]
@@ -120,6 +130,7 @@ function dashboard(path; HPC = false, obs = default_obs(), cache = true, precomp
             initial_component = first(component_labels)
             simdir = components[initial_component].simdir
             bench_cache = components[initial_component].bench_cache
+            var_entries = components[initial_component].var_entries
             # Components without their own start_date (possible for land)
             # inherit the atmos one.
             fallback_start_date = coupled_fallback_start_date
@@ -127,10 +138,10 @@ function dashboard(path; HPC = false, obs = default_obs(), cache = true, precomp
         else
             simdir = ClimaAnalysis.SimDir(path)
             bench_cache = single_bench_cache
+            var_entries = var_menu_entries(simdir, keys(obs))
             fallback_start_date = nothing
             mask_kind = :land
         end
-        vars = _sorted_vars(simdir)
 
         # Dark mode (default on)
         checkbox_style = Bonito.Styles(
@@ -145,7 +156,7 @@ function dashboard(path; HPC = false, obs = default_obs(), cache = true, precomp
             Bonito.Styles(
                 "font-size" => "0.95rem", "font-weight" => "bold",
                 "padding" => "6px 8px", "border-radius" => "4px",
-                "cursor" => "pointer", "min-width" => "80px", "max-width" => "180px",
+                "cursor" => "pointer", "min-width" => "220px", "max-width" => "290px",
                 "color" => "black",
             )
         end
@@ -165,9 +176,9 @@ function dashboard(path; HPC = false, obs = default_obs(), cache = true, precomp
             component_label = Observable("")
         end
 
-        # Variable / reduction / period
-        var_menu = Bonito.ChoicesBox(vars; style = var_menu_style)
-        var_menu.value[] = first(vars)
+        # Variable / reduction / period. The menu shows long names, coloured
+        # green (3D) / blue (benchmarked); its value is the short name.
+        var_menu = VarMenu(var_entries; style = var_menu_style)
         var_selected = var_menu.value
 
         available_reductions = collect(keys(simdir.vars[var_selected[]]))
@@ -320,6 +331,11 @@ function dashboard(path; HPC = false, obs = default_obs(), cache = true, precomp
                 timeseries_title, time_selected, :black,
             )
 
+        # Click-and-drag transect view (replaces time series + profile while shown)
+        transect = TransectState(:black, current_height)
+        add_transect_line!(ax, transect.line)
+        add_transect_line!(ax_bias, transect.line)
+
         bias_limits_cache = Dict{Tuple{String, String, String, Symbol}, Tuple{Float64, Float64}}()
         obs_resampled_cache = Dict{Tuple{String, String, String, Symbol}, Any}()
         metrics_cache = Dict{Tuple{String, String, String, Symbol, Int}, Any}()
@@ -348,6 +364,7 @@ function dashboard(path; HPC = false, obs = default_obs(), cache = true, precomp
             fig, fig_bias, fig_profile, fig_timeseries,
             bias_limits_cache, obs_resampled_cache, metrics_cache, limits_cache,
             bench_cache, reduction_menu.value[], period_menu.value[], fallback_start_date, mask_kind,
+            transect,
             n_ticks, false,
         )
 
@@ -402,7 +419,7 @@ function dashboard(path; HPC = false, obs = default_obs(), cache = true, precomp
         return layout(
             var_menu, reduction_menu, period_menu, aggregation_menu, ts_mode_menu,
             time_slider, height_slider, play_button, speed_slider,
-            fig, fig_bias, fig_profile, fig_timeseries,
+            fig, fig_bias, fig_profile, fig_timeseries, transect.fig, transect.active,
             show_height, show_bias, metrics, time_value_text,
             time_value_label, height_value_label, speed_value_label,
             dark_mode_checkbox,

@@ -11,11 +11,13 @@ using WGLMakie
 using GeoMakie
 
 include("utils.jl")
+include("varmenu.jl")
 include("benchmark.jl")
 include("cache.jl")
 include("coupler.jl")
 include("summary.jl")
 include("figures.jl")
+include("transect.jl")
 include("events.jl")
 include("layout.jl")
 include("dashboard.jl")

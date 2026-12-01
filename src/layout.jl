@@ -3,7 +3,7 @@ export layout
 function layout(
     var_menu, reduction_menu, period_menu, aggregation_menu, ts_mode_menu,
     time_slider, height_slider, play_button, speed_slider,
-    fig, fig_bias, fig_profile, fig_timeseries,
+    fig, fig_bias, fig_profile, fig_timeseries, fig_transect, transect_active,
     show_height, show_bias, metrics, coverage_text,
     time_value_label, height_value_label, speed_value_label,
     dark_mode_checkbox,
@@ -62,6 +62,7 @@ function layout(
     end
     append!(menu_items, Any[
         Bonito.Row(Bonito.DOM.h1("Variable: "; style = label_style), var_menu),
+        var_menu_legend(),
         Bonito.Row(Bonito.DOM.h1("Aggregation: "; style = label_style), aggregation_menu),
         Bonito.Row(Bonito.DOM.h1("Time series: "; style = label_style), ts_mode_menu),
         Bonito.Row(Bonito.DOM.h1("Time: "; style = label_style), time_slider, time_value_label),
@@ -99,9 +100,14 @@ function layout(
         height = "100vh",
     )
 
+    # Point view (time series + profile) and transect view share the column;
+    # only one is displayed at a time.
+    point_class = map(a -> a ? "climaviz-hidden" : "", transect_active)
+    transect_class = map(a -> a ? "" : "climaviz-hidden", transect_active)
     charts_column = Bonito.Col(
-        Bonito.Card(fig_timeseries; shadow_size = "0"),
-        Bonito.Card(fig_profile; shadow_size = "0");
+        Bonito.DOM.div(Bonito.Card(fig_timeseries; shadow_size = "0"); class = point_class),
+        Bonito.DOM.div(Bonito.Card(fig_profile; shadow_size = "0"); class = point_class),
+        Bonito.DOM.div(Bonito.Card(fig_transect; shadow_size = "0"); class = transect_class);
         height = "100vh",
     )
 
@@ -188,6 +194,7 @@ function _progress_indicator(is_loading::Observable, loading_status::Observable)
       background-size: 200% 100%;
       animation: climaviz-loading-shimmer 1.2s linear infinite;
     }
+    .climaviz-hidden { display: none !important; }
     .climaviz-progress-bar-hidden {
       height: 4px;
       width: 100%;
