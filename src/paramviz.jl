@@ -58,15 +58,21 @@ function webapp end
 function param_dashboard end
 
 """
-    dashboard_paramviz(model_name::String; ip="127.0.0.1", port=9384)
+    dashboard_paramviz(model_name::String = "damm_model"; ip="127.0.0.1", port=9384, proxy_url="")
 
-Launch a web dashboard for a built-in parameterisation model.
-
-`model_name` selects the model to visualize. Currently available:
+Launch a web dashboard for the built-in parameterisation models. A dropdown at
+the top of the page switches between models; `model_name` picks the one shown
+first. Currently available:
 - `"damm_model"` — Heterotrophic respiration (Dual Arrhenius Michaelis-Menten).
+- `"beer"` — Canopy absorbed PAR (Beer-Lambert).
+- `"leaf_an_ci"` — Leaf net photosynthesis vs intercellular CO₂ (Farquhar C3).
 
 Starts a Bonito server, routes the app at `"/"`, prints the URL, and returns
 the server. In a script, call `wait()` after to keep the process alive.
+
+To serve it from a remote machine behind a reverse proxy, bind to all
+interfaces and pass the public URL, e.g.
+`dashboard_paramviz(; ip = "0.0.0.0", proxy_url = "https://example.org/paramviz/")`.
 
 Implemented by the `ParamVizExt` extension — load `Unitful` and `UnitfulMoles`
 in the session for this to resolve.

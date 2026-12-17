@@ -62,20 +62,22 @@ In animations/clouds, you will find code to generate an animation of clouds from
 
 ## Launching a ParamViz dashboard
 
-To launch a built-in parameterisation dashboard (e.g. the DAMM heterotrophic
-respiration model) locally:
+To launch the built-in parameterisation dashboard locally:
 
 ```julia
 using ClimaViz
 using Bonito
 using Unitful, UnitfulMoles
 
-dashboard_paramviz("damm_model")
+dashboard_paramviz()
 
 wait() # keep the server alive when running as a script
 ```
 
-Then open http://127.0.0.1:9384 in your browser.
+Then open http://127.0.0.1:9384 in your browser and pick a parameterisation
+from the dropdown: heterotrophic respiration (DAMM), canopy absorbed PAR
+(Beer-Lambert), or leaf net photosynthesis vs cᵢ (Farquhar C3). Pass a model
+name to choose the one shown first, e.g. `dashboard_paramviz("leaf_an_ci")`.
 
 [docs-stable-img]: https://img.shields.io/badge/docs-stable-blue.svg
 [docs-stable-url]: https://CliMA.github.io/ClimaViz.jl/dev/
