@@ -64,8 +64,15 @@ function param_dashboard(parameterisation::Function, inputs::Inputs, drivers_sli
   return fig, val  
 end
 
-function webapp(parameterisation, inputs, output)
-  Param_app = App() do
+"""
+    _param_panel(parameterisation, inputs, output)
+
+Build the DOM (output readout, parameter/driver sliders, figure) for one
+parameterisation. Shared by `webapp` (single model) and the multi-model
+selector app in `builtin_models.jl`, which swaps this panel when the
+dropdown changes.
+"""
+function _param_panel(parameterisation, inputs, output)
     drivers_ranges_unitconverted = [ustrip.(uconvert.(inputs.drivers.units[i][2], (inputs.drivers.ranges[i])inputs.drivers.units[i][1])) for i = 1:2]
     parameters_ranges_unitconverted = [ustrip.(uconvert.(inputs.parameters.units[i][2], (inputs.parameters.ranges[i])inputs.parameters.units[i][1])) for i = 1:length(inputs.parameters.units)]
     output_range_unitconverted = ustrip.(uconvert.(output.unit[2], (output.range)output.unit[1]))
@@ -87,11 +94,13 @@ function webapp(parameterisation, inputs, output)
                                                                                        Bonito.TailwindDashboard.Card(Bonito.TailwindDashboard.FlexCol(parameters_label, parameters_sliders...)),
                                                                                        Bonito.TailwindDashboard.Card(Bonito.TailwindDashboard.FlexCol(drivers_label, drivers_sliders...))
                                                                                       ),
-                                                     fig)      
+                                                     fig)
                                                     )
                   )
-  end
-  return Param_app
+end
+
+function webapp(parameterisation, inputs, output)
+  return App(() -> _param_panel(parameterisation, inputs, output))
 end
 
 
