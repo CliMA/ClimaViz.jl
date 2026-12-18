@@ -29,9 +29,11 @@ ParamVizExt = ["Unitful", "UnitfulMoles"]
 [extras]
 ClimaAnalysis = "29b5916a-a76c-4e73-9657-3c8fd22e65e6"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
+UnitfulMoles = "999f2bd7-36bf-5ba7-9bc1-c9473aa75374"
 
 [targets]
-test = ["ClimaAnalysis", "Test"]
+test = ["ClimaAnalysis", "Test", "Unitful", "UnitfulMoles"]
 
 [compat]
 Bonito = "4.1.3"

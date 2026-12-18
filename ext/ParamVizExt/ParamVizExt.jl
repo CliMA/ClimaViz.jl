@@ -13,9 +13,16 @@ using UnitfulMoles: molC
 using Unitful, UnitfulMoles
 @compound CO₂
 
+# Legacy single-model API: `webapp(parameterisation, inputs, output)`
 include("struct_and_functions.jl")
 include("generate_fig.jl")
-include("builtin_models.jl")
+
+# Selector app: schema, built-in models, page
+include("schema.jl")
+include("models_land.jl")
+include("models_atmos.jl")
+const PARAM_MODELS = vcat(LAND_MODELS, ATMOS_MODELS)
+include("selector.jl")
 
 function __init__()
     Unitful.register(ParamVizExt)

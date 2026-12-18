@@ -8,4 +8,5 @@ import ClimaAnalysis
     include("test_cache.jl")
     include("test_coupler.jl")
     include("test_transect.jl")
+    include("test_paramviz.jl")
 end
