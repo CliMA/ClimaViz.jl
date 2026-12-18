@@ -58,8 +58,9 @@ A ClimaAtmos AMIP run served with [`dashboard`](@ref). Pick a variable, month an
 <div class="cv-embed" style="--cv-max: 2346px;">
   <div class="cv-frame" data-width="2346" style="aspect-ratio: 2346 / 1300; background: #000;">
     <iframe src="https://dashboard.cupoftea.earth/amip/" title="ClimaAtmos AMIP dashboard (live)" loading="lazy" scrolling="no" style="width: 2346px; height: 1300px;"></iframe>
+    <button type="button" class="cv-shield" aria-label="Use the AMIP dashboard"><span>Click to use the dashboard</span></button>
   </div>
-  <p class="cv-caption">Scaled to fit this page. <a href="https://dashboard.cupoftea.earth/amip/" target="_blank" rel="noopener">Open full screen ↗</a></p>
+  <p class="cv-caption">Scaled to fit this page; click it to use it. <a href="https://dashboard.cupoftea.earth/amip/" target="_blank" rel="noopener">Open full screen ↗</a></p>
 </div>
 <p class="cv-fallback">This dashboard needs a wider screen: <a href="https://dashboard.cupoftea.earth/amip/" target="_blank" rel="noopener">open the AMIP dashboard ↗</a></p>
 ```
@@ -72,8 +73,9 @@ The ClimaLand and ClimaAtmos parameterisations of [`dashboard_paramviz`](@ref). 
 <div class="cv-embed" style="--cv-max: 1340px;">
   <div class="cv-frame" data-width="1340" style="aspect-ratio: 1340 / 1340; background: #f6f7f9;">
     <iframe src="https://dashboard.cupoftea.earth/paramviz/" title="ParamViz (live)" loading="lazy" style="width: 1340px; height: 1340px;"></iframe>
+    <button type="button" class="cv-shield" aria-label="Use ParamViz"><span>Click to use the dashboard</span></button>
   </div>
-  <p class="cv-caption"><a href="https://dashboard.cupoftea.earth/paramviz/" target="_blank" rel="noopener">Open full screen ↗</a></p>
+  <p class="cv-caption">Click it to use it. <a href="https://dashboard.cupoftea.earth/paramviz/" target="_blank" rel="noopener">Open full screen ↗</a></p>
 </div>
 <p class="cv-fallback">This dashboard needs a wider screen: <a href="https://dashboard.cupoftea.earth/paramviz/" target="_blank" rel="noopener">open ParamViz ↗</a></p>
 ```
@@ -127,7 +129,9 @@ Depth = 2
 <script setup>
 import { onMounted, onBeforeUnmount } from 'vue'
 
-// Scale each live dashboard (an iframe at its natural size) to the width of its frame.
+// Scale each live dashboard (an iframe at its natural size) to the width of its
+// frame. A shield over the iframe keeps the mouse wheel scrolling the page (Makie
+// axes zoom on scroll); a click hands the dashboard the pointer until it leaves.
 let observer
 onMounted(() => {
   observer = new ResizeObserver((entries) => {
@@ -137,7 +141,14 @@ onMounted(() => {
       frame.style.setProperty('--cv-scale', String(scale))
     }
   })
-  document.querySelectorAll('.cv-frame').forEach((frame) => observer.observe(frame))
+  document.querySelectorAll('.cv-frame').forEach((frame) => {
+    observer.observe(frame)
+    frame.querySelector('.cv-shield').addEventListener('click', () => {
+      frame.classList.add('cv-active')
+      frame.querySelector('iframe').focus()
+    })
+    frame.addEventListener('mouseleave', () => frame.classList.remove('cv-active'))
+  })
 })
 onBeforeUnmount(() => observer && observer.disconnect())
 </script>
@@ -170,6 +181,38 @@ onBeforeUnmount(() => observer && observer.disconnect())
   border: 0;
   transform: scale(var(--cv-scale, 0.5));
   transform-origin: 0 0;
+}
+.VPHome .cv-shield {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.VPHome .cv-shield span {
+  margin-bottom: 18px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--vp-c-brand-1);
+  color: #fff;
+  font-size: 14px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.VPHome .cv-shield:hover span,
+.VPHome .cv-shield:focus-visible span {
+  opacity: 1;
+}
+.VPHome .cv-frame.cv-active .cv-shield {
+  display: none;
 }
 .VPHome .vp-doc p.cv-caption {
   margin: 8px 0 0;
