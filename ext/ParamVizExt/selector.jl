@@ -26,6 +26,43 @@ const _BUTTON_STYLE = Bonito.Styles(
     "font-weight" => "400",
 )
 
+# Math is LaTeX, typeset in the browser by KaTeX: `$…$` in a description is
+# inline math, `equations` are display math. The KaTeX script is the one bundled
+# with Bonito; its stylesheet comes from jsDelivr (same KaTeX version), because
+# Bonito does not ship the KaTeX fonts and without them delimiters do not scale.
+const _KATEX_CSS = Bonito.Asset("https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css")
+
+function _math(tex::AbstractString; display::Bool = false)
+    elem = DOM.span()
+    render = js"""
+        const elem = $(elem);
+        const source = $(Observable(String(tex))).value;
+        $(Bonito.KaTeXJS).then(katex => {
+            katex.default.render(source, elem, {displayMode: $(display), throwOnError: false});
+        }).catch(e => { elem.textContent = source; });
+    """
+    return DOM.span(_KATEX_CSS, elem, render; class = "pv-math")
+end
+
+"Text with inline `\$…\$` math, as DOM nodes (plain text if the `\$` are unbalanced)."
+function _rich_text(s::AbstractString)
+    parts = split(s, '\$')
+    iseven(length(parts)) && return [DOM.span(s)]
+    return [isodd(i) ? DOM.span(p) : _math(p) for (i, p) in enumerate(parts) if !isempty(p)]
+end
+
+const _EQUATION_CSS = """
+    .pv-equations .katex-display { margin: 0.35em 0; text-align: left; }
+    .pv-equations .katex-display > .katex { text-align: left; }
+    .pv-equations .katex { font-size: 1.12em; }
+"""
+
+function _equations_dom(equations)
+    isempty(equations) && return DOM.span()
+    return DOM.div(DOM.style(_EQUATION_CSS), (_math(e; display = true) for e in equations)...;
+        class = "pv-equations", style = "margin: 6px 0 2px 0; overflow-x: auto;")
+end
+
 """
 Per-session state of the selector app. `units` maps a unit-menu title to the
 chosen unit (absent = model default) and persists across models.
@@ -397,7 +434,8 @@ function _selector_body(st::_ViewState, rebuild!::Function, set_url::Function)
             _labelled("Parameterisation", model_menu);
             style = "display: flex; flex-wrap: wrap; align-items: center;",
         ),
-        DOM.div(m.description; style = "margin-top: 6px; max-width: 70rem;"),
+        DOM.div(_rich_text(m.description)...; style = "margin-top: 6px; max-width: 70rem;"),
+        _equations_dom(m.equations),
         _source_dom(m.source),
         isempty(m.provenance) ? DOM.span() :
             DOM.div(m.provenance; style = "font-size: 0.8rem; margin-top: 2px; color: #2f7d32;");

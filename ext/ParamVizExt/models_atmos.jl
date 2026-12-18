@@ -689,9 +689,16 @@ const _ATM_MODEL_MOIST_THERMO = ParamModel(
     key = "atmos_moist_thermo",
     domain = :atmos,
     label = "Moist thermodynamics (saturation, RH, θ, ρ)",
-    description = "Clausius–Clapeyron saturation vapour pressure integrated with T-dependent latent heat (Rankine–Kirchhoff), " *
-                  "e* = p_tr (T/T_tr)^(Δc_p/R_v) exp[(L₀−Δc_p T₀)/R_v (1/T_tr − 1/T)], and the derived moist-air " *
-                  "state for unsaturated air (all water as vapour): q* = e*/(ρ R_v T), RH, θ = T (p₀/p)^(R_m/c_pm), T_v = T R_m/R_d, ρ = p/(R_m T).",
+    description = raw"Clausius–Clapeyron saturation vapour pressure integrated with a temperature-dependent latent heat (Rankine–Kirchhoff), " *
+                  raw"and the derived moist-air state for unsaturated air (all water as vapour). $L_0$ and $\Delta c_p$ are those of liquid water for $e^*_l$, " *
+                  raw"and are weighted between liquid and ice by the liquid fraction $\lambda(T)$ (linear from 233 K to 273.15 K) for $e^*$; " *
+                  raw"for RH, which is clipped to [0, 1], $\lambda$ is instead a 0.2 K ramp below freezing ($e^*_{\mathrm{RH}}$). $p_0 = 1000$ hPa.",
+    equations = [
+        raw"e^*(T) = p_{\mathrm{tr}} \left(\frac{T}{T_{\mathrm{tr}}}\right)^{\Delta c_p / R_v} \exp\!\left[\frac{L_0 - \Delta c_p\, T_0}{R_v}\left(\frac{1}{T_{\mathrm{tr}}} - \frac{1}{T}\right)\right]",
+        raw"q^* = \frac{e^*}{\rho\, R_v T}, \qquad \rho = \frac{p}{R_m T}, \qquad R_m = R_d\,(1 - q_t) + R_v\, q_t, \qquad c_{pm} = c_{pd} + (c_{pv} - c_{pd})\, q_t",
+        raw"\mathrm{RH} = \min\!\left(1,\ \frac{p_v}{e^*_{\mathrm{RH}}}\right), \qquad p_v = \frac{p\, q_t R_v}{R_m}",
+        raw"\theta = T \left(\frac{p_0}{p}\right)^{R_m / c_{pm}}, \qquad T_v = \frac{T R_m}{R_d}, \qquad L_v = L_{v0} + (c_{pv} - c_{pl})(T - T_0)",
+    ],
     source = "Thermodynamics.jl v1.4.0 src/air_saturation_functions.jl (`saturation_vapor_pressure`, `q_vap_saturation`, `liquid_fraction_ramp`), " *
              "src/air_humidities.jl (`relative_humidity`), src/air_temperatures.jl (`potential_temperature_given_pressure`, `virtual_temperature`), " *
              "src/air_pressure_and_density.jl (`air_density`)",
@@ -718,9 +725,16 @@ const _ATM_MODEL_LIQUID_FRACTION = ParamModel(
     key = "atmos_liquid_fraction",
     domain = :atmos,
     label = "Mixed-phase liquid fraction & saturation",
-    description = "Liquid fraction of condensate in equilibrium, λ = ((T − T_icenuc)/(T_freeze − T_icenuc))^n between homogeneous ice " *
-                  "nucleation and freezing (Kaul et al. 2015), used by ClimaAtmos' saturation adjustment; with the mixed-phase " *
-                  "latent heat L = λL_v + (1−λ)L_s, the mixed saturation vapour pressure (latent-heat-weighted), q* over dry air, and e*_l/e*_i.",
+    description = raw"Liquid fraction of condensate in equilibrium, a power law between homogeneous ice nucleation and freezing " *
+                  raw"(Kaul et al. 2015; $T_{\mathrm{freeze}} = 273.15$ K), used by ClimaAtmos' saturation adjustment; with the mixed-phase latent heat " *
+                  raw"(Kirchhoff $L_v(T)$, $L_s(T)$), the mixed saturation vapour pressure (latent-heat-weighted), $q^*$ over dry air, " *
+                  raw"and the ratio $e^*_l/e^*_i$ of the pure-liquid ($\lambda = 1$) and pure-ice ($\lambda = 0$) values of $e^*$.",
+    equations = [
+        raw"\lambda = \begin{cases} 0, & T \le T_{\mathrm{icenuc}} \\ \left(\dfrac{T - T_{\mathrm{icenuc}}}{T_{\mathrm{freeze}} - T_{\mathrm{icenuc}}}\right)^{n}, & T_{\mathrm{icenuc}} < T \le T_{\mathrm{freeze}} \\ 1, & T > T_{\mathrm{freeze}} \end{cases} \qquad L = \lambda L_v(T) + (1 - \lambda)\, L_s(T)",
+        raw"e^* = p_{\mathrm{tr}} \left(\frac{T}{T_{\mathrm{tr}}}\right)^{\Delta c_p / R_v} \exp\!\left[\frac{L_0 - \Delta c_p\, T_0}{R_v}\left(\frac{1}{T_{\mathrm{tr}}} - \frac{1}{T}\right)\right], \qquad q^* = \frac{R_d}{R_v}\, \frac{e^*}{p - e^*}",
+        raw"L_0 = \lambda L_{v0} + (1 - \lambda)\, L_{s0}, \qquad \Delta c_p = \lambda\, (c_{pv} - c_{pl}) + (1 - \lambda)(c_{pv} - c_{pi})",
+        raw"L_v(T) = L_{v0} + (c_{pv} - c_{pl})(T - T_0), \qquad L_s(T) = L_{s0} + (c_{pv} - c_{pi})(T - T_0)",
+    ],
     source = "Thermodynamics.jl v1.4.0 src/air_saturation_functions.jl (`liquid_fraction_ramp`, `latent_heat_mixed`, " *
              "`saturation_vapor_pressure_mixture`, `q_vap_saturation_from_pressure`)",
     provenance = _ATM_PROVENANCE,
@@ -744,9 +758,15 @@ const _ATM_MODEL_HELD_SUAREZ = ParamModel(
     key = "atmos_held_suarez",
     domain = :atmos,
     label = "Held–Suarez forcing (relaxation & drag)",
-    description = "Idealized dry-GCM forcing (Held & Suarez 1994): Newtonian relaxation dT/dt = −k_T (T − T_eq) toward " *
-                  "T_eq = max[T_min, (T_eq0 − ΔT_y sin²φ − Δθ_z ln(p/p₀) cos²φ)(p/p₀)^κ], with k_T = k_a + (k_s − k_a) max(0, (σ−σ_b)/(1−σ_b)) cos⁴φ " *
-                  "and Rayleigh drag k_v = k_f max(0, (σ−σ_b)/(1−σ_b)). Defaults are ClimaAtmos' dry values (moist runs use T_eq0 = 294 K, ΔT_y = 65 K).",
+    description = raw"Idealized dry-GCM forcing (Held & Suarez 1994): Newtonian relaxation of temperature toward a radiative-equilibrium profile " *
+                  raw"and Rayleigh drag in the boundary layer below $\sigma_b$, with $k_a = 1/40\ \mathrm{d}^{-1}$, $k_s = 1/4\ \mathrm{d}^{-1}$, " *
+                  raw"$k_f = 1\ \mathrm{d}^{-1}$, $p_0 = 1000$ hPa and $\sigma = p/p_s$ for a sea-level surface ($p_s = 1013.25$ hPa). " *
+                  raw"Defaults are ClimaAtmos' dry values (moist runs use $T_{\mathrm{eq0}} = 294$ K, $\Delta T_y = 65$ K).",
+    equations = [
+        raw"T_{\mathrm{eq}} = \max\!\left[T_{\mathrm{min}},\ \left(T_{\mathrm{eq0}} - \Delta T_y \sin^2\varphi - \Delta\theta_z \ln\frac{p}{p_0} \cos^2\varphi\right)\left(\frac{p}{p_0}\right)^{\kappa}\right], \qquad \kappa = \frac{R_d}{c_{pd}}",
+        raw"\frac{\partial T}{\partial t} = -k_T\, (T - T_{\mathrm{eq}}), \qquad \theta_{\mathrm{eq}} = T_{\mathrm{eq}} \left(\frac{p_0}{p}\right)^{\kappa}",
+        raw"k_T = k_a + (k_s - k_a)\, h(\sigma) \cos^4\varphi, \qquad k_v = k_f\, h(\sigma), \qquad h(\sigma) = \max\!\left(0,\ \frac{\sigma - \sigma_b}{1 - \sigma_b}\right)",
+    ],
     source = "ClimaAtmos.jl src/parameterized_tendencies/radiation/held_suarez.jl (`compute_ΔρT`, `compute_σ`, `height_factor`, `held_suarez_forcing_tendency_uₕ`)",
     provenance = _ATM_PROVENANCE,
     inputs = [
@@ -774,9 +794,16 @@ const _ATM_MODEL_INSOLATION = ParamModel(
     key = "atmos_insolation",
     domain = :atmos,
     label = "Daily-mean TOA insolation (orbital)",
-    description = "Diurnally averaged top-of-atmosphere insolation F = (S₀/d²) cos θ̄, with cos θ̄ = (η_d sinφ sinδ + cosφ cosδ sin η_d)/π, " *
-                  "η_d = acos(−tanφ tanδ); declination sinδ = sinγ sin(ν + ϖ) and distance d = (1−e²)/(1+e cos ν) from the true anomaly ν " *
-                  "(Kepler series in e). Also shows ClimaAtmos' default idealized annual-mean insolation (no seasons).",
+    description = raw"Diurnally averaged top-of-atmosphere insolation: the declination $\delta$ and the planet–star distance $d$ (in units of the semi-major axis) " *
+                  raw"follow from the true anomaly $\nu$, a series to $O(e^3)$ in the mean anomaly $M$; $\eta_d$ is the sunrise hour angle " *
+                  raw"(0 in polar night, $\pi$ in polar day), $t_0$ the J2000 epoch (1 Jan 2000, 11:58:55.816 UTC), $M_0 = 6.2400213902$ rad the mean anomaly at $t_0$ and $Y_a = 31\,558\,433.5$ s the anomalistic year. " *
+                  raw"Also shows ClimaAtmos' default idealized annual-mean insolation $F_{\mathrm{ideal}}$ (O'Gorman & Schneider 2008; no seasons).",
+    equations = [
+        raw"F = \frac{S_0}{d^2} \cos\bar\theta, \qquad \cos\bar\theta = \frac{\eta_d \sin\varphi \sin\delta + \cos\varphi \cos\delta \sin\eta_d}{\pi}, \qquad \cos\eta_d = -\tan\varphi \tan\delta",
+        raw"\sin\delta = \sin\gamma\, \sin(\nu + \varpi), \qquad d = \frac{1 - e^2}{1 + e \cos\nu}, \qquad S = \frac{S_0}{d^2}",
+        raw"\nu = M + \left(2e - \frac{e^3}{4}\right)\sin M + \frac{5}{4} e^2 \sin 2M + \frac{13}{12} e^3 \sin 3M, \qquad M = M_0 + 2\pi\, \frac{t - t_0}{Y_a}",
+        raw"F_{\mathrm{ideal}} = \frac{680\ \mathrm{W\,m^{-2}}}{2} \left[1 + \frac{\Delta_s}{4}\left(1 - 3 \sin^2\varphi\right)\right], \qquad \Delta_s = 1.2",
+    ],
     source = "Insolation.jl v1.2.1 src/InsolationCalc.jl (`daily_insolation`, `insolation`, `solar_flux`), src/SolarGeometry.jl " *
              "(`daily_distance_zenith_angle`, `distance_declination_mean_anomaly`, `true_anomaly`); ClimaAtmos src/callbacks/callbacks.jl (`IdealizedInsolation`)",
     provenance = _ATM_PROVENANCE,
@@ -802,9 +829,15 @@ const _ATM_MODEL_MO_TRANSFER = ParamModel(
     key = "atmos_mo_transfer",
     domain = :atmos,
     label = "Surface-layer drag & heat transfer (Monin–Obukhov)",
-    description = "Monin–Obukhov similarity: C_D = [κ/F_m]², C_H = κ²/(F_m F_h), with F_m = ln(Δz/z0m) − ψ_m(ζ) + ψ_m(ζ z0m/Δz) and " *
-                  "F_h = Pr₀ ln(Δz/z0h) − ψ_h(ζ) + ψ_h(ζ z0h/Δz). Stability functions are those ClimaAtmos uses: Gryanik et al. (2020) " *
-                  "for stable ζ > 0, e.g. φ_m = 1 + a_m ζ/(1 + b_m ζ)^(2/3), and Businger (φ_m = (1 − 15ζ)^(-1/4), φ_h = Pr₀(1 − 9ζ)^(-1/2)) for unstable ζ < 0.",
+    description = raw"Monin–Obukhov similarity for the surface-layer drag and heat transfer coefficients at height $\Delta z$, with the stability functions " *
+                  raw"ClimaAtmos uses: Gryanik et al. (2020) for stable $\zeta > 0$, and Businger for unstable $\zeta < 0$ " *
+                  raw"(with $x = (1 - 15\zeta)^{1/4}$).",
+    equations = [
+        raw"C_D = \left(\frac{\kappa}{F_m}\right)^2, \qquad C_H = \frac{\kappa^2}{F_m F_h}",
+        raw"F_m = \ln\frac{\Delta z}{z_{0m}} - \psi_m(\zeta) + \psi_m\!\left(\frac{z_{0m}}{\Delta z}\zeta\right), \qquad F_h = \mathrm{Pr}_0 \ln\frac{\Delta z}{z_{0h}} - \psi_h(\zeta) + \psi_h\!\left(\frac{z_{0h}}{\Delta z}\zeta\right)",
+        raw"\varphi_m = \begin{cases} 1 + \dfrac{a_m \zeta}{(1 + b_m \zeta)^{2/3}}, & \zeta > 0 \\ (1 - 15\zeta)^{-1/4}, & \zeta \le 0 \end{cases} \qquad \varphi_h = \begin{cases} \mathrm{Pr}_0 \left(1 + \dfrac{a_h \zeta}{1 + b_h \zeta}\right), & \zeta \ge 0 \\ \mathrm{Pr}_0\, (1 - 9\zeta)^{-1/2}, & \zeta < 0 \end{cases}",
+        raw"\psi_m = \begin{cases} -\dfrac{3 a_m}{b_m} \left[(1 + b_m \zeta)^{1/3} - 1\right], & \zeta > 0 \\ \ln\dfrac{(1 + x)^2 (1 + x^2)}{8} - 2 \arctan x + \dfrac{\pi}{2}, & \zeta \le 0 \end{cases} \qquad \psi_h = \begin{cases} -\mathrm{Pr}_0\, \dfrac{a_h}{b_h} \ln(1 + b_h \zeta), & \zeta > 0 \\ 2\, \mathrm{Pr}_0 \ln\dfrac{1 + \sqrt{1 - 9\zeta}}{2}, & \zeta \le 0 \end{cases}",
+    ],
     source = "SurfaceFluxes.jl v1.7.0 src/exchange_coefficients.jl (`drag_coefficient`, `heat_exchange_coefficient`), " *
              "src/UniversalFunctions.jl (`GryanikParams` `phi`/`psi`, `dimensionless_profile`); ClimaAtmos src/parameters/create_parameters.jl (Gryanik choice)",
     provenance = _ATM_PROVENANCE,
@@ -835,9 +868,18 @@ const _ATM_MODEL_BULK_FLUXES = ParamModel(
     key = "atmos_bulk_fluxes",
     domain = :atmos,
     label = "Bulk surface fluxes (sensible, latent, stress)",
-    description = "Bulk aerodynamic fluxes as in ClimaAtmos' default surface scheme (prescribed exchange coefficients C_D = C_H): " *
-                  "E = ρ_s C_H |U| (q*_s − q_a), LH = L_v0 E, SH = ρ_s C_H |U| c_pd (T_s − T_a − gΔz/c_pd) + c_pv (T_s − T₀) E, τ = ρ_s C_D |U|², " *
-                  "with |U| = max(U, gustiness), the surface air saturated over water and ρ_s extrapolated hydrostatically; plus u★, buoyancy flux and Obukhov length.",
+    description = raw"Bulk aerodynamic fluxes as in ClimaAtmos' default surface scheme (prescribed exchange coefficients $C_D = C_H$, constant gustiness $u_g$), " *
+                  raw"with the surface air saturated over liquid water at $T_s$, the first-level air at relative humidity $\mathrm{RH}_a$ over liquid ($q_a$, no condensate), " *
+                  raw"the surface density extrapolated hydrostatically from the first level in two passes ($\rho_s^{(1)}$ gives $q^*_s$ and the reported $B$, $\rho_s^{(2)}$ the fluxes and $L$), " *
+                  raw"$T_0 = 273.16$ K and $\kappa = 0.4$; " *
+                  raw"plus friction velocity, buoyancy flux and Obukhov length.",
+    equations = [
+        raw"E = \rho_s C_H\, \Delta U\, (q^*_s - q_a), \qquad \mathrm{LH} = L_{v0}\, E, \qquad \tau = \rho_s C_D\, |U|\, \Delta U, \qquad \Delta U = \max(|U|,\ u_g)",
+        raw"\mathrm{SH} = \rho_s C_H\, \Delta U \left[c_{pd}\, (T_s - T_a) - g\, \Delta z\right] + c_{pv}\, (T_s - T_0)\, E",
+        raw"u_\star = \sqrt{C_D}\, \Delta U, \qquad B = \frac{g}{\rho_s^{(1)}}\, b, \qquad L = -\frac{\rho_s\, u_\star^3}{\kappa\, g\, b}, \qquad b = \frac{\mathrm{SH}}{c_{pm}(q^*_s)\, T_s} + \left(\frac{R_v}{R_d} - 1\right) E",
+        raw"q^*_s = \frac{e^*_l(T_s)}{\rho_s^{(1)} R_v T_s}, \qquad \rho_s^{(i)} = \rho_a\, \frac{R_{m,a} T_a}{R_{m,s}^{(i)} T_s} \exp\!\left(\frac{2 g\, \Delta z}{R_{m,a} T_a + R_{m,s}^{(i)} T_s}\right), \qquad \rho_s \equiv \rho_s^{(2)}, \quad R_{m,s}^{(1)} = R_m(q_a), \quad R_{m,s}^{(2)} = R_m(q^*_s)",
+        raw"q_a = \frac{\varepsilon\, p_v}{p_a - (1 - \varepsilon)\, p_v}, \quad p_v = \mathrm{RH}_a\, e^*_l(T_a), \quad \varepsilon = \frac{R_d}{R_v}, \qquad \rho_a = \frac{p_a}{R_{m,a} T_a}, \quad R_m(q) = R_d (1 - q) + R_v q, \quad c_{pm}(q) = c_{pd} + (c_{pv} - c_{pd})\, q",
+    ],
     source = "ClimaAtmos.jl src/surface_conditions/surface_conditions.jl (`surface_state_to_conditions`, `DefaultExchangeCoefficients`); " *
              "SurfaceFluxes.jl v1.7.0 src/SurfaceFluxes.jl (`compute_fluxes_given_coefficients`), src/bulk_fluxes.jl, src/utilities.jl (`surface_density`)",
     provenance = _ATM_PROVENANCE,
@@ -869,9 +911,15 @@ const _ATM_MODEL_COARE_ROUGHNESS = ParamModel(
     key = "atmos_coare_roughness",
     domain = :atmos,
     label = "Ocean roughness and neutral drag (Charnock / COARE 3.0)",
-    description = "Sea-surface roughness z0m = 0.11 ν/u★ + α u★²/g (smooth-flow + Charnock), with the Charnock coefficient α rising linearly " *
-                  "from α_low to α_high between u_low and u_high of the neutral 10-m wind; scalar roughness z0s = min(1.1×10⁻⁴, 5.5×10⁻⁵ Re★^-0.6). " *
-                  "Neutral C_D, C_H at z_ref follow. (SurfaceFluxes' ocean option; ClimaAtmos standalone runs use a constant z0.)",
+    description = raw"Sea-surface roughness from COARE 3.0 (Fairall et al. 2003): smooth-flow plus Charnock momentum roughness, with the Charnock coefficient $\alpha$ " *
+                  raw"rising linearly from $\alpha_{\mathrm{low}}$ to $\alpha_{\mathrm{high}}$ between $u_{\mathrm{low}}$ and $u_{\mathrm{high}}$ of the neutral 10-m wind " *
+                  raw"(computed with a fixed proxy roughness $z_{0p} = 2 \times 10^{-4}$ m), the scalar roughness from the roughness Reynolds number, and the neutral " *
+                  raw"transfer coefficients at $z$ ($\kappa = 0.4$, $\mathrm{Pr}_0 = 0.98$). (SurfaceFluxes' ocean option; ClimaAtmos standalone runs use a constant $z_0$.)",
+    equations = [
+        raw"U_{10} = \frac{u_\star}{\kappa} \ln\frac{10\ \mathrm{m}}{z_{0p}}, \qquad \alpha = \alpha_{\mathrm{low}} + (\alpha_{\mathrm{high}} - \alpha_{\mathrm{low}}) \min\!\left[1,\ \max\!\left(0,\ \frac{U_{10} - u_{\mathrm{low}}}{u_{\mathrm{high}} - u_{\mathrm{low}}}\right)\right]",
+        raw"z_{0m} = 0.11\, \frac{\nu}{u_\star} + \alpha\, \frac{u_\star^2}{g}, \qquad \mathrm{Re}_\star = \frac{z_{0m}\, u_\star}{\nu}, \qquad z_{0s} = \min\!\left(1.1 \times 10^{-4},\ 5.5 \times 10^{-5}\, \mathrm{Re}_\star^{-0.6}\right)\ \mathrm{m}",
+        raw"C_{DN} = \left(\frac{\kappa}{\ln(z/z_{0m})}\right)^2, \qquad C_{HN} = \frac{\kappa^2}{\ln(z/z_{0m})\ \mathrm{Pr}_0 \ln(z/z_{0s})}",
+    ],
     source = "SurfaceFluxes.jl v1.7.0 src/roughness_lengths.jl (`COARE3RoughnessParams`, `momentum_roughness`, `momentum_and_scalar_roughness`, `charnock_parameter`), " *
              "src/exchange_coefficients.jl (ζ = 0)",
     provenance = _ATM_PROVENANCE,
@@ -899,10 +947,16 @@ const _ATM_MODEL_RAIN_AUTOCONVERSION = ParamModel(
     key = "atmos_rain_autoconversion",
     domain = :atmos,
     label = "Rain autoconversion (Kessler, KK2000, Azimi)",
-    description = "Conversion of cloud liquid to rain in the 1-moment scheme. Kessler (ClimaAtmos default): a smoothed threshold rate " *
-                  "≈ max(0, q_l − q_thr)/τ (logistic transition of steepness k), where τ and q_thr blend from stratiform to convective " *
-                  "values with updraft speed, f(w) = w₊²/(w₊² + w₀²) (ClimaAtmos defaults: τ = 1200 s and q_thr = 0.125 g/kg in updrafts, 2.5× and 3× larger in still air, w₀ = 5 cm/s). KK2000: 1350 (N_d/10⁶ m⁻³)^-1.79 q_l^2.47 ρ^-1.47. " *
-                  "Azimi (2023) prescribed-N_d timescale: q_l/(τ N_d/10⁸ m⁻³).",
+    description = raw"Conversion of cloud liquid to rain in the 1-moment scheme. Kessler (ClimaAtmos default): a smoothed threshold rate " *
+                  raw"$\approx \max(0, q_l - q_{\mathrm{thr}})/\tau$ (logistic transition of steepness $k$), where $\tau$ and $q_{\mathrm{thr}}$ blend from stratiform " *
+                  raw"($\tau_s$, $q_s$, for $w \le 0$) to convective values with updraft speed (ClimaAtmos defaults: $\tau = 1200$ s and $q_{\mathrm{thr}} = 0.125$ g/kg in updrafts, " *
+                  raw"2.5× and 3× larger in still air, $w_0 = 5$ cm/s). Alternatives: Khairoutdinov & Kogan (2000) and the prescribed-$N_d$ timescale of Azimi (2023).",
+    equations = [
+        raw"S_{\mathrm{Kessler}} = \frac{q_{\mathrm{thr}}(w)}{\tau(w)} \left[\frac{1}{k} \ln\!\left(1 + \exp\!\left[k \left(\frac{q_l}{q_{\mathrm{thr}}(w)} - 1 + c\right)\right]\right) - c\right], \qquad c = -\frac{\ln(1 - e^{-k})}{k}",
+        raw"\tau(w) = \tau_s + (\tau - \tau_s)\, f(w), \qquad q_{\mathrm{thr}}(w) = q_s + (q_{\mathrm{thr}} - q_s)\, f(w), \qquad f(w) = \frac{w_+^2}{w_+^2 + w_0^2}, \qquad w_+ = \max(w, 0)",
+        raw"S_{\mathrm{KK2000}} = 1350 \left(\frac{N_d}{10^6\ \mathrm{m^{-3}}}\right)^{-1.79} q_l^{2.47} \left(\frac{\rho}{1\ \mathrm{kg\,m^{-3}}}\right)^{-1.47}\ \mathrm{s^{-1}}",
+        raw"S_{\mathrm{Azimi}} = \frac{q_l}{\tau\, N_d / (10^8\ \mathrm{m^{-3}})}",
+    ],
     source = "CloudMicrophysics.jl v0.51.1 src/Microphysics1M.jl (`conv_q_lcl_to_q_rai` for Kessler1M, KK2000Autoconversion, PrescribedNd; " *
              "`rain_autoconversion_timescale`, `rain_autoconversion_threshold`), src/Common.jl (`logistic_function_integral`, `KK2000_autoconversion`)",
     provenance = _ATM_PROVENANCE,
@@ -932,9 +986,15 @@ const _ATM_MODEL_RAIN_ACCRETION = ParamModel(
     key = "atmos_rain_accretion",
     domain = :atmos,
     label = "Accretion of cloud liquid by rain",
-    description = "Collection of cloud droplets by falling rain. 1-moment (ClimaAtmos default): continuous collection over a Marshall–Palmer " *
-                  "drop-size distribution n(r) = n₀ e^(−r/λ⁻¹) with power-law fall speed and area, " *
-                  "rate = q_l E n₀ a₀ v₀ λ⁻¹ Γ(a_e+v_e+1)/(r₀/λ⁻¹)^(a_e+v_e). KK2000: 67 (q_l q_r)^1.15 ρ^-1.3.",
+    description = raw"Collection of cloud droplets by falling rain. 1-moment (ClimaAtmos default): continuous collection over a Marshall–Palmer " *
+                  raw"drop-size distribution $n(r) = n_0\, e^{-r/\lambda^{-1}}$ with power-law cross-section and fall speed " *
+                  raw"($r_0 = 1$ mm, $\rho_w = 1000\ \mathrm{kg\,m^{-3}}$, $C_d = 0.55$); zero unless both $q_l$ and $q_r$ are positive. " *
+                  raw"Alternative: Khairoutdinov & Kogan (2000).",
+    equations = [
+        raw"S_{\mathrm{acc}} = q_l\, E\, n_0\, a_0\, v_0\, \lambda^{-1}\, \Gamma(a_e + v_e + 1) \left(\frac{\lambda^{-1}}{r_0}\right)^{a_e + v_e}, \qquad a_0 = \pi r_0^2, \quad a_e = 2, \quad v_e = \frac{1}{2}",
+        raw"\lambda^{-1} = \left(\frac{\rho\, q_r}{8 \pi \rho_w\, n_0}\right)^{1/4}, \qquad v_0 = \sqrt{\frac{8\, g\, r_0}{3\, C_d} \left(\frac{\rho_w}{\rho} - 1\right)}, \qquad \bar D = 2 \lambda^{-1}",
+        raw"S_{\mathrm{KK2000}} = 67\, (q_l\, q_r)^{1.15} \left(\frac{\rho}{1\ \mathrm{kg\,m^{-3}}}\right)^{-1.3}\ \mathrm{s^{-1}}",
+    ],
     source = "CloudMicrophysics.jl v0.51.1 src/Microphysics1M.jl (`accretion(::CloudLiquidRainAccretion, …)`, `lambda_inverse`, `get_v0`, " *
              "`accretion(::KK2000Accretion, …)`), src/Common.jl (`KK2000_accretion`)",
     provenance = _ATM_PROVENANCE,
@@ -957,9 +1017,14 @@ const _ATM_MODEL_RAIN_EVAPORATION = ParamModel(
     key = "atmos_rain_evaporation",
     domain = :atmos,
     label = "Rain evaporation (1-moment)",
-    description = "Evaporation of rain in subsaturated air, integrated over the Marshall–Palmer distribution with a ventilation factor " *
-                  "(Seifert & Beheng 2006): rate = 4π n₀/ρ S G λ⁻² [a_v + b_v Sc^(1/3) (λ⁻¹/r₀)^(v_e/2) √(2 v₀ λ⁻¹/ν) Γ((v_e+5)/2)], " *
-                  "S = RH − 1 (over liquid), G = 1/(L/(K T) (L/(R_v T) − 1) + R_v T/(D e_s)). Negative = rain lost to vapour.",
+    description = raw"Evaporation of rain in subsaturated air (ClimaAtmos default), integrated over the Marshall–Palmer distribution with a ventilation factor " *
+                  raw"(Seifert & Beheng 2006); $\lambda^{-1}$ and $v_0$ as for accretion, $v_e = 1/2$, $K = 0.024\ \mathrm{W\,m^{-1}\,K^{-1}}$, " *
+                  raw"$D_v = 2.26 \times 10^{-5}\ \mathrm{m^2\,s^{-1}}$, $\nu = 1.6 \times 10^{-5}\ \mathrm{m^2\,s^{-1}}$, $L_v = L_{v0} + (c_{pv} - c_{pl})(T - T_0)$. Negative = rain lost to vapour.",
+    equations = [
+        raw"S_{\mathrm{evap}} = \frac{4 \pi n_0}{\rho}\, S\, G\, \lambda^{-2} \left[a_v + b_v\, \mathrm{Sc}^{1/3} \left(\frac{\lambda^{-1}}{r_0}\right)^{v_e/2} \sqrt{\frac{2\, v_0\, \lambda^{-1}}{\nu}}\ \Gamma\!\left(\frac{v_e + 5}{2}\right)\right] \quad (S < 0)",
+        raw"S = \mathrm{RH} - 1, \qquad G = \left[\frac{L_v}{K T} \left(\frac{L_v}{R_v T} - 1\right) + \frac{R_v T}{D_v\, e^*_l(T)}\right]^{-1}, \qquad \mathrm{Sc} = \frac{\nu}{D_v}",
+        raw"\lambda^{-1} = \left(\frac{\rho\, q_r}{8 \pi \rho_w\, n_0}\right)^{1/4}, \qquad v_0 = \sqrt{\frac{8\, g\, r_0}{3\, C_d} \left(\frac{\rho_w}{\rho} - 1\right)}",
+    ],
     source = "CloudMicrophysics.jl v0.51.1 src/Microphysics1M.jl (`conv_q_rai_to_q_vap(::RainEvaporation, …)`), src/Common.jl (`G_func_liquid`), " *
              "src/ThermodynamicsInterface.jl (`supersaturation_over_liquid`)",
     provenance = _ATM_PROVENANCE,
@@ -984,9 +1049,16 @@ const _ATM_MODEL_RAIN_VELOCITY = ParamModel(
     key = "atmos_rain_velocity",
     domain = :atmos,
     label = "Rain terminal velocity (Chen 2022, power law)",
-    description = "Mass-weighted fall speed of rain over the Marshall–Palmer distribution. Chen et al. (2022) (ClimaAtmos default): " *
-                  "sum of three a_i D^b_i e^(−c_i D) terms with density-dependent coefficients (Table B1), smoothly capped at v_max. " *
-                  "Power law (Blk1M): v₀ (λ⁻¹/r₀)^½ Γ(4.5)/Γ(4), v₀ = √(8 (ρ_w/ρ − 1) g r₀/(3 C_d)). Both evaluated at max(q_r, 10⁻⁸) as in ClimaAtmos.",
+    description = raw"Mass-weighted fall speed of rain over the Marshall–Palmer distribution ($\bar D = 2\lambda^{-1}$). Chen et al. (2022) (ClimaAtmos default): " *
+                  raw"the single-drop speed $v(D) = \sum_i a_i D^{b_i} e^{-c_i D}$ (three terms; density-dependent coefficients built from $\hat a_i$, $\hat b_i$, $c_i$ of Table B1; $D$ and $\bar D$ in mm in these formulas) " *
+                  raw"integrated over the distribution, then smoothly capped at $v_{\mathrm{max}}$. Power law (Blk1M) for comparison; " *
+                  raw"both evaluated at $\max(q_r, 10^{-8})$ as in ClimaAtmos.",
+    equations = [
+        raw"v_{\mathrm{Chen}} = \frac{w}{\sqrt{1 + (w/v_{\mathrm{max}})^2}}, \qquad w = \sum_{i=1}^{3} \frac{a_i\, \Gamma(b_i + 4)}{6\, \bar D^4\, (1/\bar D + c_i)^{b_i + 4}}",
+        raw"a_{1,2} = \hat a_{1,2}\, e^{0.115 \rho}, \quad a_3 = \hat a_3\, e^{0.115 \rho} \rho^{-0.473}, \quad b_i = \hat b_i - 0.0385\, \rho, \qquad (\rho\ \text{in kg m}^{-3})",
+        raw"v_{\mathrm{pow}} = v_0 \left(\frac{\lambda^{-1}}{r_0}\right)^{1/2} \frac{\Gamma(4.5)}{\Gamma(4)}, \qquad v_0 = \sqrt{\frac{8\, g\, r_0}{3\, C_d} \left(\frac{\rho_w}{\rho} - 1\right)}",
+        raw"\lambda^{-1} = \left(\frac{\rho\, q_r}{8 \pi \rho_w\, n_0}\right)^{1/4}, \qquad \bar D = 2 \lambda^{-1}",
+    ],
     source = "CloudMicrophysics.jl v0.51.1 src/Microphysics1M.jl (`terminal_velocity(::Rain, ::Chen2022VelTypeRain, …)`, " *
              "`terminal_velocity(::Rain, ::Blk1MVelTypeRain, …)`), src/Common.jl (`Chen2022_vel_coeffs`, `bounded_fall_speed`); " *
              "ClimaAtmos.jl src/parameterized_tendencies/microphysics/terminal_velocity_utils.jl",
@@ -1010,9 +1082,13 @@ const _ATM_MODEL_0M_PRECIPITATION = ParamModel(
     key = "atmos_0m_precipitation",
     domain = :atmos,
     label = "0-moment precipitation removal",
-    description = "Simplest microphysics: condensate above a threshold is removed as precipitation on a timescale τ. " *
-                  "ClimaAtmos form: dq/dt = −max(0, q_c − S₀ q_sat)/τ, with q_sat over the liquid–ice mixture; " *
-                  "fixed-threshold form: −max(0, q_c − q_c0)/τ. (ClimaAtmos' time-step limiter is not included.)",
+    description = raw"Simplest microphysics: condensate above a threshold is removed as precipitation on a timescale $\tau$ (ClimaAtmos default 1200 s). " *
+                  raw"ClimaAtmos uses the supersaturation form, with $q_{\mathrm{sat}}$ over the liquid–ice mixture ($e^*$ weighted by the liquid fraction $\lambda(T)$, linear from 233 K to 273.15 K); " *
+                  raw"the fixed-threshold form is the alternative. (ClimaAtmos' time-step limiter is not included.)",
+    equations = [
+        raw"\left.\frac{dq}{dt}\right|_{S_0} = -\frac{\max(0,\ q_c - S_0\, q_{\mathrm{sat}})}{\tau}, \qquad q_{\mathrm{sat}} = \frac{e^*(T)}{\rho\, R_v T}",
+        raw"\left.\frac{dq}{dt}\right|_{q_{c0}} = -\frac{\max(0,\ q_c - q_{c0})}{\tau}",
+    ],
     source = "CloudMicrophysics.jl v0.51.1 src/Microphysics0M.jl (`remove_precipitation`); ClimaAtmos.jl " *
              "src/parameterized_tendencies/microphysics/microphysics_wrappers.jl (0M tendency, q_sat = TD.q_vap_saturation(T, ρ))",
     provenance = _ATM_PROVENANCE,
@@ -1037,10 +1113,13 @@ const _ATM_MODEL_0M_EVAPORATION = ParamModel(
     key = "atmos_0m_evaporation",
     domain = :atmos,
     label = "0-moment precipitation evaporation (Kessler/IFS)",
-    description = "Below-cloud evaporation of a precipitation flux F (Kessler 1969, as in the IFS): " *
-                  "E = a_p k_E max(0, RH_c q_sat − q_v) [√(p/p_s) F/(a_p α₂)]^α₃, with q_sat over liquid. Also the wet-bulb vapour deficit " *
-                  "max(0, RH_c q_sat − q_v)/(1 + RH_c L² q_sat/(c_pd R_v T²)) that ClimaAtmos uses to cap it. " *
-                  "(Optional in ClimaAtmos: `precipitation_evaporation_0m`.)",
+    description = raw"Below-cloud evaporation of a precipitation flux $F$ (Kessler 1969, as in the IFS), with $q_{\mathrm{sat}}$ over liquid and the vapour " *
+                  raw"$q_v$ set by the relative humidity RH; also the wet-bulb vapour deficit $\Delta q_{\mathrm{wb}}$ that ClimaAtmos uses to cap it, with $L_v = L_{v0} + (c_{pv} - c_{pl})(T - T_0)$. " *
+                  raw"(Optional in ClimaAtmos: `precipitation_evaporation_0m`, off by default.)",
+    equations = [
+        raw"E = a_p\, k_E\, \max(0,\ \mathrm{RH}_c\, q_{\mathrm{sat}} - q_v) \left(\frac{\sqrt{p/p_s}\, F}{a_p\, \alpha_2}\right)^{\alpha_3}, \qquad q_v = \mathrm{RH}\, q_{\mathrm{sat}}, \qquad q_{\mathrm{sat}} = \frac{e^*_l(T)}{\rho\, R_v T}",
+        raw"\Delta q_{\mathrm{wb}} = \frac{\max(0,\ \mathrm{RH}_c\, q_{\mathrm{sat}} - q_v)}{1 + \mathrm{RH}_c\, L_v^2\, q_{\mathrm{sat}} / (c_{pd}\, R_v\, T^2)}",
+    ],
     source = "CloudMicrophysics.jl v0.51.1 src/Microphysics0M.jl (`evaporate_precipitation`); ClimaAtmos.jl " *
              "src/parameterized_tendencies/microphysics/microphysics_wrappers.jl (`wet_bulb_vapor_deficit`, `precipitation_evaporation_step`)",
     provenance = _ATM_PROVENANCE,
@@ -1068,10 +1147,13 @@ const _ATM_MODEL_SMAGORINSKY_LES = ParamModel(
     key = "atmos_smagorinsky_les",
     domain = :atmos,
     label = "Smagorinsky–Lilly LES eddy viscosity",
-    description = "Subgrid eddy viscosity of ClimaAtmos' LES closure: ν_h = (c_s Δx)² |S|_h horizontally and ν_v = (c_s Δz f_b)² |S|_v vertically, " *
-                  "with the Lilly stability factor f_b = max(0, 1 − Ri/Pr_t)^(1/4) for Ri = N²/|S|_v² > 0 (1 otherwise); diffusivities D = ν/Pr_t. " *
-                  "|S|_h, |S|_v are the norms √(2 S:S) of the strain tensor projected on the horizontal (u, v) and vertical (w) axes; " *
-                  "the vertical projection keeps only S_ww, so |S|_v = √2 |∂w/∂z| (not the vertical shear of the horizontal wind).",
+    description = raw"Subgrid eddy viscosity and diffusivity of ClimaAtmos' Smagorinsky–Lilly LES closure, with the Lilly stability factor $f_b$ in the vertical. " *
+                  raw"$|S|_h$, $|S|_v$ are the norms $\sqrt{2 S_{ij} S_{ij}}$ of the strain-rate tensor projected on the horizontal (u, v) and vertical (w) axes; " *
+                  raw"the vertical projection keeps only $S_{ww}$, so $|S|_v = \sqrt{2}\, |\partial w/\partial z|$ (not the vertical shear of the horizontal wind).",
+    equations = [
+        raw"\nu_h = (c_s\, \Delta x)^2\, |S|_h, \qquad \nu_v = L_v^2\, |S|_v, \qquad L_v = c_s\, \Delta z\, f_b, \qquad D_h = \frac{\nu_h}{\mathrm{Pr}_t}, \quad D_v = \frac{\nu_v}{\mathrm{Pr}_t}",
+        raw"f_b = \begin{cases} \max\!\left(0,\ 1 - \mathrm{Ri}/\mathrm{Pr}_t\right)^{1/4}, & \mathrm{Ri} > 0 \\ 1, & \mathrm{Ri} \le 0 \end{cases} \qquad \mathrm{Ri} = \frac{N^2}{|S|_v^2}",
+    ],
     source = "ClimaAtmos.jl src/parameterized_tendencies/les_sgs_models/smagorinsky_lilly.jl " *
              "(`set_smagorinsky_lilly_precomputed_quantities!`, `lilly_stratification_correction`)",
     provenance = _ATM_PROVENANCE_REREAD,
@@ -1100,9 +1182,17 @@ const _ATM_MODEL_EDMF_MIXING_LENGTH = ParamModel(
     key = "atmos_edmf_mixing_length",
     domain = :atmos,
     label = "EDMF TKE mixing length and eddy diffusivity",
-    description = "Mixing length of ClimaAtmos' EDMF/TKE closure (modified Lopez-Gomez et al. 2020): a smooth minimum of a wall scale " *
-                  "l_W = κ z u★/(c_m √e_s φ_m(z/L)), a TKE scale l_TKE = l_∞ √x (1+x) e^(−x) with x = e τ_ε²/l_∞², τ_ε = min(600 s, 1.05 √(c_d/(c_m(|∂u/∂z|² − N²/Pr)))), " *
-                  "and a stability scale l_N = √(c_b e)/N, capped by z and the filter scale Δ_f. K_u = c_m l √e, K_h = K_u/Pr_t with Pr_t(Ri) from Li et al. (2015).",
+    description = raw"Mixing length of ClimaAtmos' EDMF/TKE closure (modified Lopez-Gomez et al. 2020): a smooth minimum of a wall scale $l_W$, " *
+                  raw"a TKE production–dissipation scale $l_{\mathrm{TKE}}$ and a static-stability scale $l_N$ ($= z$ if $N^2 \le 0$ or $e = 0$), capped by $z$ and the filter scale $\Delta_f$; $\tau_\varepsilon = 600$ s where $|\partial u/\partial z|^2 \le N^2/\mathrm{Pr}_t$. " *
+                  raw"$\operatorname{smin}$ is the Lamb smooth minimum, a mean weighted by $\exp[-(l_i - l_{\mathrm{min}})/\lambda_0]$ with $\lambda_0 = \max(0.1\, l_{\mathrm{min}}/W(2/e),\ 1.5\ \mathrm{m})$ ($1/W(2/e) \approx 2.16$, $W$ the Lambert function); " *
+                  raw"$\varphi_m$ is the Gryanik/Businger function ($a_m = 5$, $b_m = 0.3$; see Monin–Obukhov), $\kappa = 0.4$, $l_\infty = 200$ m, $\mathrm{Ri}_c = 0.25$, and $\mathrm{Pr}_t(\mathrm{Ri})$ is from Li et al. (2015) " *
+                  raw"with $\mathrm{Pr}_0 = 0.74$, $\omega = 53/13 \approx 4.077$, $\mathrm{Pr}_{\mathrm{max}} = 100$.",
+    equations = [
+        raw"l = \min\!\left[\operatorname{smin}(l_W,\ l_{\mathrm{TKE}},\ l_N),\ z,\ \Delta_f\right], \qquad K_u = c_m\, l \sqrt{e}, \qquad K_h = \frac{K_u}{\mathrm{Pr}_t}",
+        raw"l_W = \frac{\kappa\, z\, u_\star}{c_m \sqrt{e_s}\ \varphi_m(z/L)}, \qquad l_N = \min\!\left(\frac{\sqrt{c_b\, e}}{N},\ z\right), \qquad l_{\mathrm{TKE}} = l_\infty \sqrt{x}\, (1 + x) \exp(-x)",
+        raw"x = \frac{e\, \tau_\varepsilon^2}{l_\infty^2}, \qquad \tau_\varepsilon = \min\!\left[600\ \mathrm{s},\ 1.05 \sqrt{\frac{c_d}{c_m\, (|\partial u/\partial z|^2 - N^2/\mathrm{Pr}_t)}}\right], \qquad c_d = \frac{c_m\, c_b}{\mathrm{Ri}_c}",
+        raw"\mathrm{Pr}_t = \min\!\left[\frac{X + \sqrt{\max(0,\ X^2 - 4\, \mathrm{Pr}_0\, \mathrm{Ri})}}{2},\ \mathrm{Pr}_{\mathrm{max}}\right], \qquad X = \mathrm{Pr}_0 + \omega\, \mathrm{Ri}, \qquad \mathrm{Ri} = \frac{N^2}{|\partial u/\partial z|^2}",
+    ],
     source = "ClimaAtmos.jl src/prognostic_equations/eddy_diffusion_closures.jl (`mixing_length_lopez_gomez_2020`, `lamb_smooth_minimum`, " *
              "`turbulent_prandtl_number`, `tke_dissipation_coefficient`, `eddy_viscosity`, `eddy_diffusivity`); SurfaceFluxes.jl v1.7.0 Gryanik φ_m",
     provenance = _ATM_PROVENANCE,
@@ -1135,9 +1225,13 @@ const _ATM_MODEL_PRANDTL_SMAGORINSKY = ParamModel(
     key = "atmos_prandtl_smagorinsky",
     domain = :atmos,
     label = "Turbulent Prandtl number and Smagorinsky length",
-    description = "Turbulent Prandtl number as a function of the gradient Richardson number Ri = N²/|∂u/∂z|² (Li et al. 2015): " *
-                  "Pr_t = (X + √(X² − 4 Pr₀ Ri))/2, X = Pr₀ + ω Ri, capped at Pr_max; and the grid-mean Smagorinsky–Lilly mixing length " *
-                  "l = c_s Δz max(0, 1 − Ri/Pr_t)^(1/4) for N² > 0 (c_s Δz otherwise), used by ClimaAtmos without EDMF (e.g. for cloud-fraction variance).",
+    description = raw"Turbulent Prandtl number as a function of the gradient Richardson number (Li et al. 2015), capped at $\mathrm{Pr}_{\mathrm{max}}$; " *
+                  raw"and the grid-mean Smagorinsky–Lilly mixing length used by ClimaAtmos without EDMF (e.g. for cloud-fraction variance).",
+    equations = [
+        raw"\mathrm{Pr}_t = \min\!\left[\frac{X + \sqrt{\max(0,\ X^2 - 4\, \mathrm{Pr}_0\, \mathrm{Ri})}}{2},\ \mathrm{Pr}_{\mathrm{max}}\right], \qquad X = \mathrm{Pr}_0 + \omega\, \mathrm{Ri}",
+        raw"\mathrm{Ri} = \frac{N^2}{|\partial u/\partial z|^2}, \qquad \mathrm{Ri}_f = \frac{\mathrm{Ri}}{\mathrm{Pr}_t}",
+        raw"l = \begin{cases} c_s\, \Delta z\, \max\!\left(0,\ 1 - \mathrm{Ri}/\mathrm{Pr}_t\right)^{1/4}, & N^2 > 0 \\ c_s\, \Delta z, & N^2 \le 0 \end{cases}",
+    ],
     source = "ClimaAtmos.jl src/prognostic_equations/eddy_diffusion_closures.jl (`turbulent_prandtl_number`, `gradient_richardson_number`), " *
              "src/prognostic_equations/gm_sgs_closures.jl (`smagorinsky_lilly_length`, `compute_gm_mixing_length`)",
     provenance = _ATM_PROVENANCE,

@@ -40,6 +40,16 @@ end
             @test !isempty(m.description)
             @test !isempty(m.source)
 
+            # LaTeX (typeset by KaTeX in the browser): inline `$…$` must pair up,
+            # every model shows its equations, and no string lost its backslashes
+            # to escape sequences (`\theta` in a non-raw string is a tab + "heta").
+            @test iseven(count(==('$'), m.description))
+            @test !isempty(m.equations)
+            for s in vcat(m.description, m.equations)
+                @test !any(c -> iscntrl(c), s)
+                @test count(==('{'), s) == count(==('}'), s)
+            end
+
             # finite at the defaults
             d = PV.defaults(m)
             r = m.f(; d...)
