@@ -63,7 +63,7 @@ const REFERENCES = Dict{String, Reference}()
 # Thermodynamics: air_density, saturation_vapor_pressure, q_vap_saturation,
 # relative_humidity, potential_temperature_given_pressure, virtual_temperature,
 # latent_heat_vapor.
-function ref_moist_thermo(_ = nothing; T, p, q_tot)
+function ref_moist_thermo(::Any = nothing; T, p, q_tot)
     ρ = TD.air_density(THP, T, p, q_tot)
     return (;
         e_sat_liq = TD.saturation_vapor_pressure(THP, T, TD.Liquid()),
@@ -82,7 +82,7 @@ REFERENCES["atmos_moist_thermo"] = Reference(ref_moist_thermo; prepare = with_ed
 
 # Thermodynamics: liquid_fraction_ramp, latent_heat_mixed, saturation_vapor_pressure
 # (mixture), q_vap_saturation_from_pressure, with T_icenuc and pow_icenuc set by name.
-function ref_liquid_fraction(_ = nothing; T, p, T_icenuc, pow_icenuc)
+function ref_liquid_fraction(::Any = nothing; T, p, T_icenuc, pow_icenuc)
     thp = TP.ThermodynamicsParameters(ca_toml(; temperature_homogenous_nucleation = T_icenuc, pow_icenuc))
     λ = TD.liquid_fraction_ramp(thp, T)
     return (;
@@ -101,7 +101,7 @@ REFERENCES["atmos_liquid_fraction"] = Reference(ref_liquid_fraction; prepare = w
 # ClimaAtmos compute_ΔρT / height_factor / compute_σ at a sea-level surface. dT/dt is
 # linear in T, −k_T (T − T_eq), so k_T and T_eq are recovered from two temperatures;
 # theta_eq is derived from T_eq and not compared.
-function ref_held_suarez(_ = nothing; lat, p, T, delta_T_y_diff, delta_theta_z_diff, T_equator, T_min, sigma_b)
+function ref_held_suarez(::Any = nothing; lat, p, T, delta_T_y_diff, delta_theta_z_diff, T_equator, T_min, sigma_b)
     s = CA.HeldSuarezForcingParams{FT}(delta_T_y_diff, CAP.day(PARAMS), sigma_b, CAP.R_d(PARAMS), T_min,
         T_equator, delta_theta_z_diff, CAP.p_ref_theta(PARAMS), CAP.kappa_d(PARAMS), CAP.grav(PARAMS),
         CAP.MSLP(PARAMS))
@@ -126,7 +126,7 @@ REFERENCES["atmos_held_suarez"] = Reference(ref_held_suarez; prepare = with_edge
 # time t (s since 2000-01-01T00:00) is rounded to whole milliseconds so that the model
 # and the DateTime passed to Insolation are the same instant. F_ideal (ClimaAtmos'
 # idealized insolation, an inline formula) is not compared.
-function ref_insolation(_ = nothing; lat, t, obliquity, eccentricity, lon_perihelion, S0)
+function ref_insolation(::Any = nothing; lat, t, obliquity, eccentricity, lon_perihelion, S0)
     ip = IP.InsolationParameters(ca_toml(; total_solar_irradiance = S0))
     date = DateTime(2000, 1, 1) + Millisecond(round(Int, t * 1000))
     orb = (lon_perihelion, obliquity, eccentricity)
@@ -143,7 +143,7 @@ REFERENCES["atmos_insolation"] = Reference(ref_insolation; prepare = with_edges(
 # ----------------------------------------------------------------------------- surface layer
 # SurfaceFluxes (Gryanik universal functions, PointValueScheme, as built by ClimaAtmos):
 # drag_coefficient, heat_exchange_coefficient, UF.phi, UF.psi.
-function ref_mo_transfer(_ = nothing; zeta, z0m, dz, z0h, kappa, Pr_0, a_m, b_m, a_h, b_h)
+function ref_mo_transfer(::Any = nothing; zeta, z0m, dz, z0h, kappa, Pr_0, a_m, b_m, a_h, b_h)
     sfp = SFP.SurfaceFluxesParameters(ca_toml(;
             von_karman_constant = kappa, prandtl_number_0_gryanik = Pr_0, coefficient_a_m_gryanik = a_m,
             coefficient_b_m_gryanik = b_m, coefficient_a_h_gryanik = a_h, coefficient_b_h_gryanik = b_h),
@@ -167,7 +167,7 @@ REFERENCES["atmos_mo_transfer"] = Reference(ref_mo_transfer; prepare = with_edge
 # ClimaAtmos' default surface (surface_state_to_conditions: surface density by
 # SF.surface_density, saturated surface over liquid); the buoyancy flux is the one
 # ClimaAtmos reports (atmos_surface_conditions, with its ρ_sfc).
-function ref_bulk_fluxes(_ = nothing; U, Ts_Ta_diff, T_air, RH_air, p_air, dz, C_H, gustiness)
+function ref_bulk_fluxes(::Any = nothing; U, Ts_Ta_diff, T_air, RH_air, p_air, dz, C_H, gustiness)
     q = TD.q_vap_from_RH(THP, p_air, T_air, RH_air, TD.Liquid())
     ρ_int = TD.air_density(THP, T_air, p_air, q)
     T_sfc = T_air + Ts_Ta_diff
@@ -189,7 +189,7 @@ REFERENCES["atmos_bulk_fluxes"] = Reference(ref_bulk_fluxes; prepare = with_edge
 
 # SurfaceFluxes COARE3RoughnessParams: momentum_and_scalar_roughness, charnock_parameter
 # (at SurfaceFluxes' neutral 10-m wind proxy), and neutral (ζ = 0) exchange coefficients.
-function ref_coare_roughness(_ = nothing; ustar, z_ref, alpha_low, alpha_high, u_low, u_high, nu_air)
+function ref_coare_roughness(::Any = nothing; ustar, z_ref, alpha_low, alpha_high, u_low, u_high, nu_air)
     spec = SF.COARE3RoughnessParams{FT}(; kinematic_visc = nu_air, z0m_default = 2.0e-4,
         α_low = alpha_low, α_high = alpha_high, u_low, u_high)
     z0m, z0s = SF.momentum_and_scalar_roughness(spec, ustar, SFP0, nothing)
@@ -211,7 +211,7 @@ REFERENCES["atmos_coare_roughness"] = Reference(ref_coare_roughness; prepare = w
 
 # conv_q_lcl_to_q_rai for Kessler1M (ClimaAtmos' default), KK2000Autoconversion and
 # PrescribedNd; rain_autoconversion_timescale / _threshold for the blended τ, q_thr.
-function ref_rain_autoconversion(_ = nothing; q_lcl, N_d, w, rho, tau_acnv, q_thr, k_thr,
+function ref_rain_autoconversion(::Any = nothing; q_lcl, N_d, w, rho, tau_acnv, q_thr, k_thr,
     tau_strat_scale, q_thr_strat_scale, w_0)
     td = ca_toml(;
         rain_autoconversion_timescale = tau_acnv,
@@ -243,7 +243,7 @@ REFERENCES["atmos_rain_autoconversion"] = Reference(ref_rain_autoconversion; pre
 
 # accretion(CloudLiquidRainAccretion) (ClimaAtmos' default), accretion(KK2000Accretion),
 # lambda_inverse.
-function ref_rain_accretion(_ = nothing; q_lcl, q_rai, rho, E_col, n0)
+function ref_rain_accretion(::Any = nothing; q_lcl, q_rai, rho, E_col, n0)
     td = ca_toml(; cloud_liquid_rain_collision_efficiency = E_col, rain_drop_size_distribution_coefficient_n0 = n0)
     mp = CMP.Microphysics1MParams(td)
     mp_kk = CMP.Microphysics1MParams(td; cloud_liquid_rain_accretion = CMP.KK2000Accretion())
@@ -261,7 +261,7 @@ REFERENCES["atmos_rain_accretion"] = Reference(ref_rain_accretion; prepare = wit
 
 # conv_q_rai_to_q_vap(RainEvaporation), supersaturation over liquid, G_func_liquid, with
 # q_vap = RH · q_vap_saturation(T, ρ, Liquid()) as in the model.
-function ref_rain_evaporation(_ = nothing; RH, q_rai, T, rho, n0, a_vent, b_vent)
+function ref_rain_evaporation(::Any = nothing; RH, q_rai, T, rho, n0, a_vent, b_vent)
     td = ca_toml(; rain_drop_size_distribution_coefficient_n0 = n0, rain_ventilation_coefficient_a = a_vent,
         rain_ventilation_coefficient_b = b_vent)
     mp = CMP.Microphysics1MParams(td)
@@ -282,7 +282,7 @@ REFERENCES["atmos_rain_evaporation"] = Reference(ref_rain_evaporation; prepare =
 
 # terminal_velocity for Chen2022VelTypeRain (ClimaAtmos' default) and Blk1MVelTypeRain,
 # at max(q_rai, 1e-8) as in ClimaAtmos' terminal_velocity_utils.jl.
-function ref_rain_velocity(_ = nothing; q_rai, rho, n0, v_max, C_drag)
+function ref_rain_velocity(::Any = nothing; q_rai, rho, n0, v_max, C_drag)
     td = ca_toml(; rain_drop_size_distribution_coefficient_n0 = n0, Chen2022_rain_terminal_velocity_max = v_max,
         rain_drop_drag_coefficient = C_drag)
     mp = CMP.Microphysics1MParams(td)
@@ -301,7 +301,7 @@ REFERENCES["atmos_rain_velocity"] = Reference(ref_rain_velocity; prepare = with_
 # 0-moment: remove_precipitation in its supersaturation-threshold form (ClimaAtmos, with
 # q_vap_saturation(T, ρ) over the liquid–ice ramp) and its condensate-threshold form.
 # q_c_thr = S_0 q_sat is derived and not compared.
-function ref_0m_precipitation(_ = nothing; q_c, T, rho, tau_precip, S_0, qc_0)
+function ref_0m_precipitation(::Any = nothing; q_c, T, rho, tau_precip, S_0, qc_0)
     p0m = CMP.Parameters0M(ca_toml(; precipitation_timescale = tau_precip,
         supersaturation_precipitation_threshold = S_0, specific_humidity_precipitation_threshold = qc_0))
     q_sat = TD.q_vap_saturation(THP, T, rho)
@@ -317,7 +317,7 @@ REFERENCES["atmos_0m_precipitation"] = Reference(ref_0m_precipitation; prepare =
 
 # 0-moment evaporation: evaporate_precipitation against saturation over liquid, and
 # ClimaAtmos' wet_bulb_vapor_deficit (as in precipitation_evaporation_step).
-function ref_0m_evaporation(_ = nothing; F, RH, T, rho, p_over_ps, k_E, RH_c, a_p, alpha_2, alpha_3)
+function ref_0m_evaporation(::Any = nothing; F, RH, T, rho, p_over_ps, k_E, RH_c, a_p, alpha_2, alpha_3)
     ev = CMP.Evaporation0M(ca_toml(; precipitation_evaporation_coefficient = k_E,
         precipitation_evaporation_rh_crit = RH_c, precipitation_evaporation_area_fraction = a_p,
         precipitation_evaporation_flux_scale = alpha_2, precipitation_evaporation_exponent = alpha_3))
@@ -337,7 +337,7 @@ REFERENCES["atmos_0m_evaporation"] = Reference(ref_0m_evaporation; prepare = wit
 # ClimaAtmos EDMF closure: turbulent_prandtl_number, mixing_length_lopez_gomez_2020 with
 # SmoothMinimumBlending, eddy_viscosity, eddy_diffusivity, gradient_richardson_number;
 # strain = |∂u/∂z|²/2 (vertical_shear_norm_sqr), z_sfc = 0, L = 1/inv_L.
-function ref_edmf_mixing_length(_ = nothing; tke, N2, shear, z, ustar, sfc_tke, inv_L, Delta_f, c_m, c_b)
+function ref_edmf_mixing_length(::Any = nothing; tke, N2, shear, z, ustar, sfc_tke, inv_L, Delta_f, c_m, c_b)
     tc = CA.TurbulenceConvectionParameters(ca_toml(;
         mixing_length_eddy_viscosity_coefficient = c_m, mixing_length_static_stab_coeff = c_b))
     strain = shear^2 / 2
@@ -360,7 +360,7 @@ REFERENCES["atmos_edmf_mixing_length"] = Reference(ref_edmf_mixing_length; prepa
 # ClimaAtmos turbulent_prandtl_number / gradient_richardson_number and the grid-mean
 # smagorinsky_lilly_length as combined in compute_gm_mixing_length. Ri_f = Ri/Pr_t is
 # derived and not compared.
-function ref_prandtl_smagorinsky(_ = nothing; shear, N2, dz, c_smag, Pr_0, omega_pr, Pr_max)
+function ref_prandtl_smagorinsky(::Any = nothing; shear, N2, dz, c_smag, Pr_0, omega_pr, Pr_max)
     tc = CA.TurbulenceConvectionParameters(ca_toml(; mixing_length_Prandtl_number_0 = Pr_0,
         mixing_length_Prandtl_number_scale = omega_pr, mixing_length_Prandtl_maximum = Pr_max))
     strain = shear^2 / 2
