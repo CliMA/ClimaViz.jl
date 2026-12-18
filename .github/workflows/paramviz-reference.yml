@@ -1,0 +1,40 @@
+name: ParamViz reference check
+
+# Compares the ParamViz transcriptions (ext/ParamVizExt/models_*.jl) against
+# the functions in ClimaLand and ClimaAtmos themselves. Kept out of the main
+# test suite so ClimaViz never depends on those packages; runs weekly to catch
+# upstream changes, and on PRs that touch the models or the check.
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'ext/ParamVizExt/**'
+      - 'test/paramviz_reference/**'
+      - '.github/workflows/paramviz-reference.yml'
+
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        component: ['land', 'atmos']
+      fail-fast: false
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.11'
+
+      - uses: julia-actions/cache@v2
+
+      - name: Install dependencies
+        run: julia --project=test/paramviz_reference/${{ matrix.component }} -e 'using Pkg; Pkg.instantiate(); Pkg.status()'
+
+      - name: Compare against ${{ matrix.component }} packages
+        run: julia --project=test/paramviz_reference/${{ matrix.component }} test/paramviz_reference/${{ matrix.component }}/runtests.jl

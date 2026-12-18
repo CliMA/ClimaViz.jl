@@ -74,10 +74,17 @@ dashboard_paramviz()
 wait() # keep the server alive when running as a script
 ```
 
-Then open http://127.0.0.1:9384 in your browser and pick a parameterisation
-from the dropdown: heterotrophic respiration (DAMM), canopy absorbed PAR
-(Beer-Lambert), or leaf net photosynthesis vs cᵢ (Farquhar C3). Pass a model
-name to choose the one shown first, e.g. `dashboard_paramviz("leaf_an_ci")`.
+Then open http://127.0.0.1:9384 in your browser. Choose a domain (Land or
+Atmosphere) and one of 31 parameterisations taken from ClimaLand and
+ClimaAtmos: soil respiration (DAMM), canopy radiation, photosynthesis
+(Farquhar, P-model), stomatal conductance, soil hydraulics and thermal
+conductivity, runoff, snow, moist thermodynamics, surface fluxes
+(Monin–Obukhov, bulk, COARE), rain microphysics, turbulence closures, and more.
+Pick which inputs go on the x and y axes, which output is the response (z),
+and the display units (temperature, pressure, length, mass, time, amount,
+energy). Pass a model key to choose the one shown first, e.g.
+`dashboard_paramviz("leaf_an_ci")`; `?dashboard_paramviz` in the REPL lists
+them all.
 
 [docs-stable-img]: https://img.shields.io/badge/docs-stable-blue.svg
 [docs-stable-url]: https://CliMA.github.io/ClimaViz.jl/dev/

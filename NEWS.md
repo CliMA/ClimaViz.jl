@@ -4,6 +4,29 @@
 
 ### New Features
 
+#### ParamViz: 31 parameterisations, choosable axes and units
+- `dashboard_paramviz()` now has a Domain menu (Land / Atmosphere) and 31
+  parameterisations: 15 from ClimaLand (soil respiration, canopy radiation,
+  photosynthesis, stomatal conductance, soil hydraulics and thermal
+  conductivity, plant hydraulics, runoff, snow, soil gas diffusivity) and 16
+  from ClimaAtmos (moist thermodynamics, Held–Suarez, insolation, surface
+  fluxes, rain microphysics, 0-moment precipitation, turbulence closures)
+- Menus choose which inputs go on the x and y axes and which output is the
+  response (z); the figure adds two cross-sections through the current point
+- Unit menus (temperature, pressure, length, mass, time, amount, energy)
+  change display units; computations stay in SI
+- The page URL carries `?model=<key>`, so links open a given model; each
+  model links the ClimaLand / ClimaAtmos source file it transcribes
+- `dashboard_paramviz(; warmup = true)` renders every model once before
+  serving (about a minute); pass `warmup = false` to skip it
+- `test/paramviz_reference/` compares every model against ClimaLand and
+  ClimaAtmos themselves, in a separate weekly CI workflow
+- The three existing models now follow current ClimaLand: `"leaf_an_ci"`
+  takes per-leaf APAR with current constants; `"beer"` computes the
+  extinction coefficient from solar zenith angle and leaf angle distribution
+  (CLM G-function) and adds ground albedo and stem area; `"damm_model"` uses
+  the current default parameters (its default view no longer shows Rh = 0)
+
 #### Atmos monthly benchmarks: `pr`, `evspsbl`, `prw`
 - New built-in observation loaders: GPCP monthly precipitation for `pr`
   (new `precipitation_obs` artifact, ~20 MB), ERA5 mean evaporation rate for
