@@ -26,6 +26,13 @@
   extinction coefficient from solar zenith angle and leaf angle distribution
   (CLM G-function) and adds ground albedo and stem area; `"damm_model"` uses
   the current default parameters (its default view no longer shows Rh = 0)
+- The inputs and the figure sit side by side from ~1330 px wide (previously
+  ~1400 px), and the page no longer shows a stray scrollbar
+
+#### Documentation home page
+- The docs home page has a hero, a feature grid and a "Live dashboards"
+  section embedding the AMIP benchmark dashboard and ParamViz, scaled to fit
+  the screen (links on screens narrower than 900 px)
 
 #### Atmos monthly benchmarks: `pr`, `evspsbl`, `prw`
 - New built-in observation loaders: GPCP monthly precipitation for `pr`
