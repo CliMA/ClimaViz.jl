@@ -425,7 +425,7 @@ function _selector_body(st::_ViewState, rebuild!::Function, set_url::Function)
     figure_card = DOM.div(
         DOM.div(readout, fit_button; style = "display: flex; justify-content: space-between; align-items: flex-start;"),
         fig;
-        style = _CARD * "flex: 1 1 auto;",
+        style = _CARD * "flex: 1 1 860px; min-width: 0;",
     )
     return DOM.div(
         header, controls,

@@ -88,8 +88,9 @@ _check_convertible(unit, display, key) =
 A built-in parameterisation shown in the ParamViz selector app.
 
 - `domain`: `:land` or `:atmos` (the top menu).
-- `inputs::Vector{PVar}` (see [`inp`](@ref)): the first two with
-  `kind = :driver` are the default x and y axes.
+- `inputs::Vector{PVar}` (see [`inp`](@ref)).
+- `axes`: keys of the inputs on the x and y axes when the model is opened;
+  `nothing` (default) means the first two with `kind = :driver`.
 - `outputs::Vector{POut}` (see [`out`](@ref)): the first is the default z.
 - `f`: called as `f(; key₁ = v₁, key₂ = v₂, ...)` with every input in SI;
   returns a `NamedTuple` with every output key, in SI.
@@ -104,6 +105,7 @@ Base.@kwdef struct ParamModel
     inputs::Vector{PVar}
     outputs::Vector{POut}
     f::Function
+    axes::Union{Nothing, Tuple{Symbol, Symbol}} = nothing
 end
 
 const DOMAINS = (:land => "Land (ClimaLand)", :atmos => "Atmosphere (ClimaAtmos)")
@@ -111,10 +113,18 @@ const DOMAINS = (:land => "Land (ClimaLand)", :atmos => "Atmosphere (ClimaAtmos)
 """
     default_axes(model) -> (ix, iy)
 
-Indices of the inputs shown on the x and y axes when the model is opened: the
-first two drivers, padded with the first parameters.
+Indices of the inputs shown on the x and y axes when the model is opened:
+`model.axes` if set, else the first two drivers, padded with the first
+parameters.
 """
 function default_axes(model::ParamModel)
+    if !isnothing(model.axes)
+        ix = findfirst(v -> v.key == model.axes[1], model.inputs)
+        iy = findfirst(v -> v.key == model.axes[2], model.inputs)
+        (isnothing(ix) || isnothing(iy) || ix == iy) &&
+            error("$(model.key): axes $(model.axes) must name two different inputs")
+        return ix, iy
+    end
     drivers = findall(v -> v.kind == :driver, model.inputs)
     others = findall(v -> v.kind != :driver, model.inputs)
     order = vcat(drivers, others)
@@ -297,7 +307,7 @@ function unit_label(u::Unitful.Units)
     sort!(fs; by = ((f, p),) -> (p < 0, rank(f)))
     parts = map(fs) do (f, p)
         s = sprint(show, f)
-        p == 1 ? s : string(s, _superscript(Int(p)))
+        p == 1 ? s : p == 1 // 2 ? "√$s" : string(s, _power(p))
     end
     return join(parts, " ")
 end
@@ -329,3 +339,10 @@ end
 
 const _SUP = Dict(zip("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"))
 _superscript(n::Integer) = map(c -> _SUP[c], string(n))
+
+# Exponent of a unit factor: ², ⁻¹, ½ (for Pa^(1/2)), ⁻½, or ^(p/q).
+function _power(p::Real)
+    isinteger(p) && return _superscript(Int(p))
+    abs(p) == 1 // 2 && return p < 0 ? "⁻½" : "½"
+    return "^($(numerator(p))/$(denominator(p)))"
+end

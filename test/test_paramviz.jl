@@ -70,6 +70,11 @@ end
             fz = filter(isfinite, z)
             @test !isempty(fz)
             @test maximum(fz) > minimum(fz)
+            # ... and it varies along each default axis through the defaults
+            zx = [PV.evaluate_output(m, merge(d, NamedTuple{(kx,)}((x,))), m.outputs[1].key) for x in xs]
+            zy = [PV.evaluate_output(m, merge(d, NamedTuple{(ky,)}((y,))), m.outputs[1].key) for y in ys]
+            @test length(unique(filter(isfinite, zx))) > 1
+            @test length(unique(filter(isfinite, zy))) > 1
 
             # units: display units convert, labels render
             for v in vcat(m.inputs, m.outputs)
