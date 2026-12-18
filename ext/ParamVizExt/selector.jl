@@ -424,12 +424,12 @@ function _selector_body(st::_ViewState, rebuild!::Function, set_url::Function)
         DOM.div("Drag to change a value. x and y set where the red and blue cross-sections are taken.";
             style = "font-size: 0.8rem; margin-bottom: 6px; $(_MUTED)"),
         sliders...;
-        style = _CARD * "width: 26rem; min-width: 20rem; flex: 0 1 26rem;",
+        style = _CARD * "width: 24rem; min-width: 18rem; flex: 0 1 24rem;",
     )
     figure_card = DOM.div(
         DOM.div(readout, fit_button; style = "display: flex; justify-content: space-between; align-items: flex-start;"),
         fig;
-        style = _CARD * "flex: 1 1 860px; min-width: 0;",
+        style = _CARD * "flex: 1 1 820px; min-width: 0;",
     )
     return DOM.div(
         header, controls,
@@ -470,7 +470,10 @@ function paramviz_app(initial::Int = 1)
                 style = _MUTED);
             style = "margin: 6px;",
         )
-        return DOM.div(title, body; style = "padding: 8px 12px; background: #f6f7f9; min-height: 100vh; $(_FONT)")
+        # border-box and no body margin: the page is exactly one screen tall when
+        # the content is shorter, so there is no stray scrollbar (also inside iframes)
+        return DOM.div(DOM.style("body { margin: 0; }"), title, body;
+            style = "box-sizing: border-box; padding: 8px 12px; background: #f6f7f9; min-height: 100vh; $(_FONT)")
     end
 end
 
