@@ -95,6 +95,9 @@ A built-in parameterisation shown in the ParamViz selector app.
 - `f`: called as `f(; key₁ = v₁, key₂ = v₂, ...)` with every input in SI;
   returns a `NamedTuple` with every output key, in SI.
 - `source`: where the formula comes from (shown under the description).
+- `provenance`: how the formula was obtained and checked (shown under the
+  source), e.g. "Transcribed from ClimaLand main (7fb7b06) and checked
+  against it at random points".
 """
 Base.@kwdef struct ParamModel
     key::String
@@ -102,6 +105,7 @@ Base.@kwdef struct ParamModel
     label::String
     description::String
     source::String = ""
+    provenance::String = ""
     inputs::Vector{PVar}
     outputs::Vector{POut}
     f::Function

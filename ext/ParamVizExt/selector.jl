@@ -255,16 +255,18 @@ const _CLIMA_REPOS = (
     _source_dom(source)
 
 The "Source:" line under the description. Each `<Package>.jl <src/...jl>`
-mention of a CliMA package becomes a link to that file on GitHub (main branch).
+mention of a CliMA package becomes a link to that file on GitHub (main branch,
+or the tag when a version is given, as in `Thermodynamics.jl v1.4.0 src/...`).
 """
 function _source_dom(source::AbstractString)
     isempty(source) && return DOM.span()
-    pattern = Regex("\\b(" * join(_CLIMA_REPOS, "|") * ")\\.jl[:,]?\\s+`?((?:src|ext|toml)/[A-Za-z0-9_./]+\\.(?:jl|toml))`?")
+    pattern = Regex("\\b(" * join(_CLIMA_REPOS, "|") * ")\\.jl[:,]?\\s+(?:(v\\d+\\.\\d+\\.\\d+)\\s+)?`?((?:src|ext|toml)/[A-Za-z0-9_./]+\\.(?:jl|toml))`?")
     parts = Any[]
     pos = 1
     for mt in eachmatch(pattern, source)
         mt.offset > pos && push!(parts, source[pos:prevind(source, mt.offset)])
-        url = "https://github.com/CliMA/$(mt[1]).jl/blob/main/$(mt[2])"
+        ref = isnothing(mt[2]) ? "main" : mt[2]   # a version in the text pins the tag
+        url = "https://github.com/CliMA/$(mt[1]).jl/blob/$ref/$(mt[3])"
         push!(parts, DOM.a(mt.match; href = url, target = "_blank", rel = "noopener", style = "color: #1d4ed8;"))
         pos = mt.offset + ncodeunits(mt.match)
     end
@@ -396,7 +398,9 @@ function _selector_body(st::_ViewState, rebuild!::Function, set_url::Function)
             style = "display: flex; flex-wrap: wrap; align-items: center;",
         ),
         DOM.div(m.description; style = "margin-top: 6px; max-width: 70rem;"),
-        _source_dom(m.source);
+        _source_dom(m.source),
+        isempty(m.provenance) ? DOM.span() :
+            DOM.div(m.provenance; style = "font-size: 0.8rem; margin-top: 2px; color: #2f7d32;");
         style = _CARD,
     )
     controls = DOM.div(

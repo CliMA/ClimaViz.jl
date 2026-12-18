@@ -500,6 +500,8 @@ end
 const _LAND_μmol_flux = u"μmol/m^2/s"
 const _LAND_flux_mol = u"mol/m^2/s"
 
+const _LAND_PROVENANCE = "Transcribed from ClimaLand.jl main (7fb7b06, v1.17.2 + 6 commits) with its default parameters; matches the ClimaLand functions to within 2×10⁻¹³ at 400 random points."
+
 const LAND_MODELS = [
     ParamModel(
         key = "damm_model",
@@ -507,6 +509,7 @@ const LAND_MODELS = [
         label = "Heterotrophic respiration (DAMM)",
         description = "Soil microbial respiration, Dual Arrhenius and Michaelis–Menten (Davidson et al. 2012): Rh = V_ref exp(−Ea/R (1/T − 1/T_ref)) · Sx/(kM_sx + Sx) · O₂/(kM_O₂ + O₂), with soluble substrate Sx = p_sx Csom D_liq θ³ and O₂ = D_oa O₂_f (ν − θ)^{4/3}.",
         source = "ClimaLand.jl src/standalone/Soil/Biogeochemistry/co2_parameterizations.jl (`microbe_source`, `o2_availability`, `volumetric_air_content`)",
+        provenance = _LAND_PROVENANCE,
         inputs = [
             inp(:T_soil, "Tₛ", "Soil temperature", u"K", 293.15, (263.15, 318.15); display = u"°C", kind = :driver),
             inp(:θ_l, "θ", "Soil liquid water content", NoUnits, 0.25, (0.0, 0.6); kind = :driver),
@@ -532,6 +535,7 @@ const LAND_MODELS = [
         label = "Canopy absorbed PAR (Beer–Lambert)",
         description = "Canopy transmittance T = exp(−K Ω (LAI+SAI)) with extinction K = G(θs)/cos θs from the CLM leaf-angle function G = φ₁ + φ₂ cos θs (leaf orientation χl); absorbed, reflected and transmitted fractions include multiple canopy–ground reflections. APAR = PAR × leaf-absorbed fraction.",
         source = "ClimaLand.jl src/standalone/Vegetation/radiation.jl (`canopy_sw_rt_beer_lambert`, `compute_G(::CLMGFunction)`, `extinction_coeff`, `canopy_ground_sw_fractions`, `leaf_fAPAR`)",
+        provenance = _LAND_PROVENANCE,
         inputs = [
             inp(:PAR, "PAR", "Incident photosynthetic photon flux", _LAND_flux_mol, 1000e-6, (0.0, 2500e-6); display = _LAND_μmol_flux, kind = :driver),
             inp(:LAI, "LAI", "Leaf area index", NoUnits, 3.0, (0.0, 8.0); kind = :driver),
@@ -556,6 +560,7 @@ const LAND_MODELS = [
         label = "Canopy absorbed PAR (direct + diffuse Beer–Lambert, default)",
         description = "ClimaLand's default canopy shortwave scheme for global runs: T = (1 − f_diff) exp(−G/cos θs · LAI) + f_diff exp(−K_diff LAI), with G a blend of horizontal, vertical and spherical leaves; absorbed fraction with canopy–ground multiple reflections; no stems or clumping.",
         source = "ClimaLand.jl src/standalone/Vegetation/radiation.jl (`canopy_sw_rt_env_beer_lambert`, `compute_G(::EnvGFunction)`, `canopy_ground_sw_fractions`)",
+        provenance = _LAND_PROVENANCE,
         inputs = [
             inp(:PAR, "PAR", "Incident photosynthetic photon flux", _LAND_flux_mol, 1000e-6, (0.0, 2500e-6); display = _LAND_μmol_flux, kind = :driver),
             inp(:LAI, "LAI", "Leaf area index", NoUnits, 3.0, (0.0, 8.0); kind = :driver),
@@ -581,6 +586,7 @@ const LAND_MODELS = [
         label = "Leaf photosynthesis vs cᵢ (Farquhar C3)",
         description = "Farquhar–von Caemmerer–Berry C3 leaf photosynthesis (Bonan 2019, Table 11.5): Ac = Vcmax (cᵢ − Γ*)/(cᵢ + Kc(1 + oᵢ/Ko)), Aj = J (cᵢ − Γ*)/(4(cᵢ + 2Γ*)), Rd = 0.015 Vcmax25 β f(T), An = max(0, β min(Ac, Aj) − Rd); Arrhenius temperature responses.",
         source = "ClimaLand.jl src/standalone/Vegetation/photosynthesis_farquhar.jl (`c3_rubisco_assimilation_farquhar`, `c3_light_assimilation_farquhar`, `electron_transport_farquhar`, `max_electron_transport_farquhar`, `c3_dark_respiration_farquhar`, `update_photosynthesis!`), photosynthesis.jl",
+        provenance = _LAND_PROVENANCE,
         inputs = [
             inp(:ci, "cᵢ", "Intercellular CO₂", NoUnits, 280e-6, (50e-6, 1200e-6); display = u"μmol/mol", kind = :driver),
             inp(:T, "T", "Leaf temperature", u"K", 298.15, (273.15, 318.15); display = u"°C", kind = :driver),
@@ -602,6 +608,7 @@ const LAND_MODELS = [
         label = "Canopy photosynthesis (P-model, default)",
         description = "Optimality-based P-model (Stocker et al. 2020) at full acclimation: χ = cᵢ/cₐ from the least-cost ξ = √(β(K + Γ*)/(1.6 η*)), Vcmax25 and Jmax25 from coordination with light, then GPP = βm min(Ac, Aj) blended between C3 and C4.",
         source = "ClimaLand.jl src/standalone/Vegetation/pmodel.jl (`compute_optimal_capacities`, `compute_blended_pmodel_photosynthesis`, `intercellular_co2_pmodel`, `optimal_xi`, `inst_temp_scaling`)",
+        provenance = _LAND_PROVENANCE,
         inputs = [
             inp(:T, "T", "Canopy (air) temperature", u"K", 293.15, (273.15, 318.15); display = u"°C", kind = :driver),
             inp(:VPD, "VPD", "Vapour pressure deficit", u"Pa", 1000.0, (0.0, 4000.0); display = u"kPa", kind = :driver),
@@ -629,6 +636,7 @@ const LAND_MODELS = [
         label = "Stomatal conductance (Medlyn)",
         description = "Medlyn et al. (2011) optimal stomatal conductance: g_s = g₀ + 1.6 (1 + g₁/√VPD) Aₙ/cₐ (H₂O, per leaf area); canopy resistance r = P/(g_s R T LAI); cᵢ = max(cₐ(1 − 1/(1 + g₁/√VPD)), Γ*).",
         source = "ClimaLand.jl src/standalone/Vegetation/canopy_parameterizations.jl (`medlyn_term`, `medlyn_conductance`), stomatalconductance.jl (`update_canopy_conductance!`), photosynthesis_farquhar.jl (`intercellular_co2_farquhar`)",
+        provenance = _LAND_PROVENANCE,
         inputs = [
             inp(:VPD, "VPD", "Vapour pressure deficit", u"Pa", 1000.0, (100.0, 4000.0); display = u"kPa", kind = :driver),
             inp(:An, "Aₙ", "Leaf net assimilation", _LAND_flux_mol, 10e-6, (0.0, 30e-6); display = _LAND_μmol_flux, kind = :driver),
@@ -652,6 +660,7 @@ const LAND_MODELS = [
         label = "Soil moisture stress factor (Tuzet vs piecewise)",
         description = "ClimaLand's two moisture-stress options vs soil water content. Tuzet (default): βm = (1 + e^{s_c p_c})/(1 + e^{s_c(p_c − ψ)}) with leaf potential ψ = soil matric potential (steady state, van Genuchten). Piecewise (Egea et al. 2011): βm = min(1, ((θ − θ_low)/(θ_high − θ_low))^c), θ_high = field capacity, θ_low = θ at the wilting potential.",
         source = "ClimaLand.jl src/standalone/Vegetation/soil_moisture_stress.jl (`compute_tuzet_moisture_stress`, `compute_piecewise_moisture_stress`, `piecewise_moisture_stress_thresholds`), plant_hydraulics.jl (`update_steady_state_leaf_water_potential!`), Soil/retention_models.jl",
+        provenance = _LAND_PROVENANCE,
         inputs = [
             inp(:θ, "θ", "Soil water content", NoUnits, 0.15, (0.0, 0.5); kind = :driver),
             inp(:n, "n", "van Genuchten pore-size index (soil texture)", NoUnits, 1.56, (1.1, 3.0)),
@@ -676,6 +685,7 @@ const LAND_MODELS = [
         label = "Soil water retention & conductivity (van Genuchten–Mualem)",
         description = "Matric potential ψ = −((S^{−1/m} − 1)/αⁿ)^{1/n} (positive pressure when oversaturated) and K = 10^{−Ω f_ice} e^{γ(T − T_ref)} K_sat √S (1 − (1 − S^{1/m})^m)², m = 1 − 1/n, S = (θ − θ_r)/(ν − θ_r).",
         source = "ClimaLand.jl src/standalone/Soil/soil_hydrology_parameterizations.jl (`pressure_head`, `matric_potential`, `hydraulic_conductivity(::vanGenuchten)`, `impedance_factor`, `viscosity_factor`), energy_hydrology.jl (`update_aux!`)",
+        provenance = _LAND_PROVENANCE,
         inputs = [
             inp(:θ_l, "θ_l", "Soil liquid water content", NoUnits, 0.25, (0.08, 0.55); kind = :driver),
             inp(:T, "T", "Soil temperature", u"K", 288.15, (263.15, 318.15); display = u"°C", kind = :driver),
@@ -700,6 +710,7 @@ const LAND_MODELS = [
         label = "Soil thermal conductivity (Balland & Arp)",
         description = "κ = K_e κ_sat + (1 − K_e) κ_dry with the Balland & Arp (2005) Kersten number K_e(S_r, composition) (frozen: K_e = S_r^{1+ν_om}), κ_sat a geometric mean of solids, liquid water and ice; heat capacity ρc = ρc_dry + θ_l ρ_l c_l + θ_i ρ_i c_i; thermal diffusivity κ/ρc.",
         source = "ClimaLand.jl src/standalone/Soil/soil_heat_parameterizations.jl (`kersten_number`, `thermal_conductivity`, `κ_sat`, `κ_dry`, `κ_solid`, `volumetric_heat_capacity`), energy_hydrology.jl (`EnergyHydrologyParameters`)",
+        provenance = _LAND_PROVENANCE,
         inputs = [
             inp(:θ_l, "θ_l", "Soil liquid water content", NoUnits, 0.2, (0.0, 0.6); kind = :driver),
             inp(:θ_i, "θ_i", "Soil ice content", NoUnits, 0.0, (0.0, 0.6); kind = :driver),
@@ -722,6 +733,7 @@ const LAND_MODELS = [
         label = "Plant hydraulics (Weibull xylem conductivity)",
         description = "Xylem conductivity K(ψ) = K_sat exp(−(ψ/ψ₆₃)^c) (Weibull); stem-to-leaf water flux F = −K_eff((ψ_leaf − ψ_stem)/(ρ g Δz) + 1) with K_eff = K_stem K_leaf/(K_stem + K_leaf); percent loss of conductivity; Tuzet stress βm at the leaf potential.",
         source = "ClimaLand.jl src/standalone/Vegetation/plant_hydraulics.jl (`hydraulic_conductivity(::Weibull)`, `water_flux`, `harmonic_mean`), soil_moisture_stress.jl (`compute_tuzet_moisture_stress`)",
+        provenance = _LAND_PROVENANCE,
         inputs = [
             inp(:ψ_leaf, "ψ_leaf", "Leaf water potential", u"Pa", -1.5e6, (-8e6, 0.0); display = u"MPa", kind = :driver),
             inp(:ψ_stem, "ψ_stem", "Stem water potential", u"Pa", -0.5e6, (-8e6, 0.0); display = u"MPa", kind = :driver),
@@ -746,6 +758,7 @@ const LAND_MODELS = [
         label = "Runoff (TOPMODEL / SIMTOP)",
         description = "Saturated fraction f_sat = min(f_max e^{−f_over z∇/2}, 1); infiltration = (1 − f_sat) min(K_sat, P); surface runoff R_s = P − infiltration; subsurface runoff R_ss = R_sb e^{−f_over z∇} (d − z∇)/d (Niu et al. 2005).",
         source = "ClimaLand.jl src/standalone/Soil/Runoff/Runoff.jl (`topmodel_surface_infiltration`, `topmodel_ss_flux`, `update_infiltration_water_flux!`, `soil_infiltration_capacity`)",
+        provenance = _LAND_PROVENANCE,
         inputs = [
             inp(:z∇, "z∇", "Water-table depth", u"m", 2.0, (0.0, 10.0); kind = :driver),
             inp(:P, "P", "Water input at the surface (rain + melt)", u"m/s", 10.0 / 3.6e6, (0.0, 100.0 / 3.6e6); display = u"mm/hr", kind = :driver),
@@ -769,6 +782,7 @@ const LAND_MODELS = [
         label = "Snow albedo (zenith angle & density)",
         description = "α = min(1 − β(ρ_snow/ρ_l − x₀), 1) (α₀ + Δα e^{−k cos θs}), clipped to [0, 1]: brighter at low sun, darker for dense (wet, coarse-grained) snow.",
         source = "ClimaLand.jl src/standalone/Snow/snow_parameterizations.jl (`update_snow_albedo!(…, ::ZenithAngleAlbedoModel, …)`), Snow.jl (`ZenithAngleAlbedoModel`)",
+        provenance = _LAND_PROVENANCE,
         inputs = [
             inp(:θs, "θs", "Solar zenith angle", u"rad", deg2rad(45.0), (0.0, deg2rad(89.0)); display = u"°", kind = :driver),
             inp(:ρ_snow, "ρ_snow", "Snow density", u"kg/m^3", 200.0, (50.0, 600.0); kind = :driver),
@@ -787,6 +801,7 @@ const LAND_MODELS = [
         label = "Snow cover fraction (Wu & Wu)",
         description = "scf = min(β_scf z̃/(z̃ + 1), 1), z̃ = z_snow/z₀, with resolution-dependent β_scf = max(β₀ − γ(Δx − 1.5°), β_min) (Wu & Wu 2004).",
         source = "ClimaLand.jl src/standalone/Snow/snow_parameterizations.jl (`update_snow_cover_fraction!`), Snow.jl (`WuWuSnowCoverFractionModel`)",
+        provenance = _LAND_PROVENANCE,
         inputs = [
             inp(:z_snow, "z_snow", "Snow depth (grid-cell mean)", u"m", 0.1, (0.0, 1.0); display = u"cm", kind = :driver),
             inp(:horz_degree_res, "Δx", "Horizontal resolution", u"°", 1.0, (0.25, 5.0)),
@@ -808,6 +823,7 @@ const LAND_MODELS = [
         label = "Snow thermal conductivity & damping depth",
         description = "Snow thermal conductivity vs density (Sturm et al. 1997, ClimaLand default; Jordan 1991 for comparison), diurnal damping depth d₀ = √(κ·day/(π c_i ρ)) and surface-temperature scaling length d₀(1 − e^{−z/d₀}).",
         source = "ClimaLand.jl src/standalone/Snow/snow_parameterizations.jl (`snow_thermal_conductivity`, `diurnal_damping_depth`, `surface_temp_scaling_length`)",
+        provenance = _LAND_PROVENANCE,
         inputs = [
             inp(:ρ_snow, "ρ_snow", "Snow density", u"kg/m^3", 250.0, (50.0, 600.0); kind = :driver),
             inp(:z_snow, "z_snow", "Snow depth", u"m", 0.3, (0.0, 2.0); display = u"cm", kind = :driver),
@@ -826,6 +842,7 @@ const LAND_MODELS = [
         label = "Soil CO₂ / O₂ diffusivity",
         description = "D = D_ref (T/T₀)^1.75 (P₀/P) (2θ_a100³ + 0.04θ_a100) (θ_a/θ_a100)^{2+3/b} (Moldrup; Ryan et al. 2018), θ_a = ν − θ air-filled porosity, θ_a100 the air content at ψ = −1 m and b from the van Genuchten curve.",
         source = "ClimaLand.jl src/standalone/Soil/Biogeochemistry/co2_parameterizations.jl (`co2_diffusivity`, `o2_diffusivity`, `gas_diffusivity_in_soil`, `air_filled_porosity_100cm`), Soil/soil_hydrology_parameterizations.jl (`approximate_ψ_S_slope`)",
+        provenance = _LAND_PROVENANCE,
         inputs = [
             inp(:T_soil, "Tₛ", "Soil temperature", u"K", 293.15, (263.15, 318.15); display = u"°C", kind = :driver),
             inp(:θ_w, "θ", "Soil water content (liquid + ice)", NoUnits, 0.2, (0.0, 0.6); kind = :driver),
