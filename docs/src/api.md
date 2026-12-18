@@ -26,6 +26,12 @@ default_gpcp_obs
 to_display_units
 ```
 
+## Parameterisation dashboard (ParamViz)
+
+```@docs
+dashboard_paramviz
+```
+
 ## Index
 
 ```@index
