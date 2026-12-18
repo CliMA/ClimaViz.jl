@@ -1,6 +1,6 @@
 # ClimaViz.jl Release Notes
 
-## Unreleased
+## v0.1.5 - 2026-12-18
 
 ### New Features
 
@@ -17,6 +17,8 @@
   change display units; computations stay in SI
 - The page URL carries `?model=<key>`, so links open a given model; each
   model links the ClimaLand / ClimaAtmos source file it transcribes
+- Each model's equations are typeset with KaTeX (LaTeX), checked against the
+  model code; the KaTeX stylesheet and fonts load from jsDelivr
 - `dashboard_paramviz(; warmup = true)` renders every model once before
   serving (about a minute); pass `warmup = false` to skip it
 - `test/paramviz_reference/` compares every model against ClimaLand and
@@ -46,20 +48,6 @@
   precipitation shows positive
 - The run-title caption wraps long tokens (e.g. commit hashes) and renders
   newlines as line breaks
-
-### Bug fixes
-
-- `aggregate_var` now implements the `:monthly` and `:daily` levels that
-  `available_levels` advertises for sub-monthly-native data (previously it
-  threw "Unknown aggregation level: monthly", which crashed the server during
-  precompute for e.g. a daily `pr` output with a registered observation)
-- Coupled-mode `precompute_dashboard_cache` now uses the component's own
-  `SimDir` (pruned to monthly, read from `output_active`) instead of
-  re-scanning the raw component folder — it no longer trips over stale loose
-  files ("Time dimension is not in non-decreasing order") or precomputes
-  entries the UI never serves, and its fingerprints match runtime lookups
-- Precompute failures on a single cache entry are warned and skipped instead
-  of aborting server startup
 
 #### ClimaCoupler (multi-component) outputs
 - `dashboard(path; coupled = true)` reads ClimaCoupler output directories
@@ -98,6 +86,17 @@
 
 ### Bug Fixes
 
+- `aggregate_var` now implements the `:monthly` and `:daily` levels that
+  `available_levels` advertises for sub-monthly-native data (previously it
+  threw "Unknown aggregation level: monthly", which crashed the server during
+  precompute for e.g. a daily `pr` output with a registered observation)
+- Coupled-mode `precompute_dashboard_cache` now uses the component's own
+  `SimDir` (pruned to monthly, read from `output_active`) instead of
+  re-scanning the raw component folder — it no longer trips over stale loose
+  files ("Time dimension is not in non-decreasing order") or precomputes
+  entries the UI never serves, and its fingerprints match runtime lookups
+- Precompute failures on a single cache entry are warned and skipped instead
+  of aborting server startup
 - Coupled-mode discovery now reads each component's `SimDir` from its
   current-run output folder (`output_active` / highest `output_NNNN`) when one
   exists, instead of the component root. A component folder that also held stale

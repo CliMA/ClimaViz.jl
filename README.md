@@ -9,12 +9,17 @@
 
 </div>
 
-Generate a [web dashboard](https://clima.westus3.cloudapp.azure.com/jsserve/atmos) of your simulation outputs directly from HPC or locally.
-Currently supports ClimaAtmos and ClimaLand.
+Generate interactive web dashboards of CliMA simulation outputs (ClimaAtmos,
+ClimaLand, ClimaCoupler) directly from HPC or locally, benchmark them against
+observations, and explore the parameterisations behind them.
 
-<img width="2687" height="1427" alt="image" src="https://github.com/user-attachments/assets/89a5ede3-1ff3-4058-8793-2ad6777738e0" />
+**Live dashboards:** [AMIP simulation](https://dashboard.cupoftea.earth/amip/) ·
+[ParamViz](https://dashboard.cupoftea.earth/paramviz/) ·
+[documentation](https://clima.github.io/ClimaViz.jl/dev/)
 
-## Instructions:
+[![The AMIP dashboard: simulated precipitation, its bias against GPCP, benchmark metrics and a local time series](docs/src/assets/readme_amip.webp)](https://dashboard.cupoftea.earth/amip/)
+
+## Instructions
 
 Locally, simply do:
 
@@ -23,7 +28,9 @@ using ClimaViz
 dashboard(path)
 ```
 
-Where `path` is the path to your diagnostics folder.
+Where `path` is the path to your diagnostics folder. For a ClimaCoupler run,
+pass `coupled = true` to browse the atmos, land, ocean and sea-ice components
+from one dashboard.
 
 From HPC, you need to ssh with port forwarding:
 
@@ -39,30 +46,19 @@ dashboard(path; HPC = true)
 
 And then open this URL on your local browser: http://localhost:8080/
 
-## ParamViz.jl
+## ParamViz
 
-ParamViz.jl is located in dashboard/ParamViz.jl and allows to visualize parameterisations.
+ParamViz is an interactive browser for 31 ClimaLand and ClimaAtmos
+parameterisations: soil respiration (DAMM), canopy radiation, photosynthesis
+(Farquhar, P-model), stomatal conductance, soil hydraulics and thermal
+conductivity, runoff, snow, moist thermodynamics, surface fluxes
+(Monin–Obukhov, bulk, COARE), rain microphysics, turbulence closures, and more.
+Each one shows its equations and links the source file it comes from. Try it
+live at https://dashboard.cupoftea.earth/paramviz/.
 
-![chrome_a0AHoCQMHV](https://github.com/CliMA/ParamViz.jl/assets/22160257/832adffe-5a5b-4d46-9d15-a088bcb4b460)
+[![ParamViz: Farquhar C3 photosynthesis, its equations, sliders for every input and the response surface with two cross-sections](docs/src/assets/readme_paramviz.webp)](https://dashboard.cupoftea.earth/paramviz/)
 
-## CliCal.jl
-
-CliCal.jl is located in dashboard/CliCal.jl and generate a dashboard of calibration eki objects
-(from ClimaCalibrate.jl).
-
-![image](https://github.com/user-attachments/assets/156df308-ea98-460b-9044-92e2a00603ab)
-
-## Clouds animations
-
-In animations/clouds, you will find code to generate an animation of clouds from ClimaAtmos outputs.
-
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/778b0c14-a5d7-4907-82db-6d1f8a0c5b07" alt="animation (1)">
-</p>
-
-## Launching a ParamViz dashboard
-
-To launch the built-in parameterisation dashboard locally:
+To launch it locally:
 
 ```julia
 using ClimaViz
@@ -75,16 +71,27 @@ wait() # keep the server alive when running as a script
 ```
 
 Then open http://127.0.0.1:9384 in your browser. Choose a domain (Land or
-Atmosphere) and one of 31 parameterisations taken from ClimaLand and
-ClimaAtmos: soil respiration (DAMM), canopy radiation, photosynthesis
-(Farquhar, P-model), stomatal conductance, soil hydraulics and thermal
-conductivity, runoff, snow, moist thermodynamics, surface fluxes
-(Monin–Obukhov, bulk, COARE), rain microphysics, turbulence closures, and more.
-Pick which inputs go on the x and y axes, which output is the response (z),
-and the display units (temperature, pressure, length, mass, time, amount,
-energy). Pass a model key to choose the one shown first, e.g.
-`dashboard_paramviz("leaf_an_ci")`; `?dashboard_paramviz` in the REPL lists
-them all.
+Atmosphere) and a parameterisation, pick which inputs go on the x and y axes,
+which output is the response (z), and the display units (temperature,
+pressure, length, mass, time, amount, energy). Pass a model key to choose the
+one shown first, e.g. `dashboard_paramviz("leaf_an_ci")`; `?dashboard_paramviz`
+in the REPL lists them all.
+
+## CliCal
+
+CliCal generates a dashboard of calibration EKI objects (from
+ClimaCalibrate.jl). It is a package extension, loaded with
+`using EnsembleKalmanProcesses, JLD2`.
+
+![image](https://github.com/user-attachments/assets/156df308-ea98-460b-9044-92e2a00603ab)
+
+## Clouds animations
+
+In [examples/animations/clouds](examples/animations/clouds), you will find code to generate an animation of clouds from ClimaAtmos outputs.
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/778b0c14-a5d7-4907-82db-6d1f8a0c5b07" alt="animation (1)">
+</p>
 
 [docs-stable-img]: https://img.shields.io/badge/docs-stable-blue.svg
 [docs-stable-url]: https://CliMA.github.io/ClimaViz.jl/dev/

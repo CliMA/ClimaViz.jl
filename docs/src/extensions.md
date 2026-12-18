@@ -26,7 +26,9 @@ does not depend on ClimaLand or ClimaAtmos. `test/paramviz_reference/` holds a
 separate check, run weekly in CI, that compares every model against the
 functions in the packages themselves.
 
-![ParamViz Screenshot](https://github.com/CliMA/ParamViz.jl/assets/22160257/832adffe-5a5b-4d46-9d15-a088bcb4b460)
+![ParamViz: Farquhar C3 photosynthesis, its equations, sliders for every input and the response surface with two cross-sections](assets/readme_paramviz.webp)
+
+Try it live at [dashboard.cupoftea.earth/paramviz](https://dashboard.cupoftea.earth/paramviz/).
 
 ## CliCal Extension
 

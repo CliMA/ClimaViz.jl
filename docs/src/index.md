@@ -71,8 +71,8 @@ The ClimaLand and ClimaAtmos parameterisations of [`dashboard_paramviz`](@ref). 
 
 ```@raw html
 <div class="cv-embed" style="--cv-max: 1340px;">
-  <div class="cv-frame" data-width="1340" style="aspect-ratio: 1340 / 1340; background: #f6f7f9;">
-    <iframe src="https://dashboard.cupoftea.earth/paramviz/" title="ParamViz (live)" loading="lazy" style="width: 1340px; height: 1340px;"></iframe>
+  <div class="cv-frame" data-width="1340" style="aspect-ratio: 1340 / 1600; background: #f6f7f9;">
+    <iframe src="https://dashboard.cupoftea.earth/paramviz/" title="ParamViz (live)" loading="lazy" style="width: 1340px; height: 1600px;"></iframe>
     <button type="button" class="cv-shield" aria-label="Use ParamViz"><span>Click to use the dashboard</span></button>
   </div>
   <p class="cv-caption">Click it to use it. <a href="https://dashboard.cupoftea.earth/paramviz/" target="_blank" rel="noopener">Open full screen ↗</a></p>

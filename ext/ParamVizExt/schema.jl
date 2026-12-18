@@ -104,6 +104,7 @@ Base.@kwdef struct ParamModel
     domain::Symbol
     label::String
     description::String
+    equations::Vector{String} = String[]
     source::String = ""
     provenance::String = ""
     inputs::Vector{PVar}
